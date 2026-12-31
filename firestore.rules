@@ -13,7 +13,8 @@ rules_version = '2';
 //   - description: string (required, 1..2000 chars) - Synopsis or description of the video
 //   - thumbnailUrl: string (optional, 0..1000 chars, empty or http(s):// URL) - Poster/thumbnail image URL
 //   - videoUrl: string (required, 1..1000 chars, http(s):// URL) - Video stream or media URL
-//   - category: string (required, 1..50 chars) - Genre or category label
+//   - language: string (optional, 0..80 chars) - Available audio or subtitle languages
+//   - category: string (optional, 0..50 chars) - Genre or category label
 //   - createdBy: string (required, immutable, 1..128 chars) - UID of the admin user who created the entry
 //   - createdAt: number (required, immutable, > 0) - Unix timestamp in milliseconds when added
 //
@@ -22,7 +23,7 @@ rules_version = '2';
 // ===============================================================
 //
 // /videos/{videoId}:
-//   - get, list : Any authenticated user (isAuthenticated())
+//   - get, list : Publicly readable (explicitly requested for unauthenticated catalog browsing)
 //   - create    : Admin only (isAdmin()), valid Video schema, createdBy == request.auth.uid
 //   - update    : Admin only (isAdmin()), valid Video schema, createdBy & createdAt immutable
 //   - delete    : Admin only (isAdmin())
@@ -66,8 +67,8 @@ service cloud.firestore {
     // ===============================================================
 
     function isValidVideo(data) {
-      return hasRequiredFields(['title', 'description', 'videoUrl', 'category', 'createdBy', 'createdAt']) &&
-        hasOnlyAllowedFields(['title', 'description', 'thumbnailUrl', 'videoUrl', 'category', 'createdBy', 'createdAt']) &&
+      return hasRequiredFields(['title', 'description', 'videoUrl', 'createdBy', 'createdAt']) &&
+        hasOnlyAllowedFields(['title', 'description', 'thumbnailUrl', 'videoUrl', 'language', 'category', 'createdBy', 'createdAt']) &&
         data.title is string &&
         data.title.size() >= 1 &&
         data.title.size() <= 120 &&
@@ -81,9 +82,12 @@ service cloud.firestore {
           (data.thumbnailUrl is string &&
            data.thumbnailUrl.size() <= 1000 &&
            (data.thumbnailUrl == '' || data.thumbnailUrl.matches('^https?://.*')))) &&
-        data.category is string &&
-        data.category.size() >= 1 &&
-        data.category.size() <= 50 &&
+        (!('language' in data) ||
+          (data.language is string &&
+           data.language.size() <= 80)) &&
+        (!('category' in data) ||
+          (data.category is string &&
+           data.category.size() <= 50)) &&
         data.createdBy is string &&
         data.createdBy.size() >= 1 &&
         data.createdBy.size() <= 128 &&
@@ -96,7 +100,7 @@ service cloud.firestore {
     // ===============================================================
 
     match /videos/{videoId} {
-      allow get, list: if isAuthenticated();
+      allow get, list: if true;
       allow create: if isAdmin() &&
         isValidVideo(request.resource.data) &&
         request.resource.data.createdBy == request.auth.uid;

@@ -2,7 +2,7 @@
   "entities": {
     "Video": {
       "title": "Video",
-      "description": "A movie or video entry managed by the PradFlix admin and viewable by authenticated users.",
+      "description": "A movie or video entry managed by the PRAD Films admin and browsable in the catalog.",
       "type": "object",
       "properties": {
         "title": {
@@ -25,6 +25,11 @@
           "description": "HTTPS URL for the video stream or media file",
           "maxLength": 1000
         },
+        "language": {
+          "type": "string",
+          "description": "Available audio or subtitle languages (e.g. Hindi, English, Dual Audio)",
+          "maxLength": 80
+        },
         "category": {
           "type": "string",
           "description": "Genre or category label",
@@ -40,13 +45,13 @@
           "description": "Unix timestamp in milliseconds when added"
         }
       },
-      "required": ["title", "description", "videoUrl", "category", "createdBy", "createdAt"]
+      "required": ["title", "description", "videoUrl", "createdBy", "createdAt"]
     }
   },
   "firestore": {
     "/videos/{videoId}": {
       "schema": "Video",
-      "description": "Catalog of PradFlix videos"
+      "description": "Publicly browsable catalog of PRAD Films videos"
     }
   }
 }
