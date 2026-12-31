@@ -264,8 +264,12 @@ export default function App() {
       setFormError('Video URL must start with http:// or https://');
       return;
     }
-    if (cleanThumb && !/^https?:\/\/.+/i.test(cleanThumb)) {
-      setFormError('Thumbnail URL must start with http:// or https://');
+    if (
+      cleanThumb &&
+      !/^https?:\/\/.+/i.test(cleanThumb) &&
+      !/^data:image\/(jpeg|jpg|png|webp);base64,[A-Za-z0-9+/=]+$/i.test(cleanThumb)
+    ) {
+      setFormError('Thumbnail must be an http(s) URL or an uploaded image.');
       return;
     }
 

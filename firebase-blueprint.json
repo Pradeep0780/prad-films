@@ -17,8 +17,8 @@
         },
         "thumbnailUrl": {
           "type": "string",
-          "description": "HTTPS URL for the video poster or thumbnail image",
-          "maxLength": 1000
+          "description": "HTTPS URL or base64 data URL for the video poster or thumbnail image",
+          "maxLength": 300000
         },
         "videoUrl": {
           "type": "string",

@@ -80,8 +80,8 @@ service cloud.firestore {
         data.videoUrl.matches('^https?://.*') &&
         (!('thumbnailUrl' in data) ||
           (data.thumbnailUrl is string &&
-           data.thumbnailUrl.size() <= 1000 &&
-           (data.thumbnailUrl == '' || data.thumbnailUrl.matches('^https?://.*')))) &&
+           data.thumbnailUrl.size() <= 300000 &&
+           (data.thumbnailUrl == '' || data.thumbnailUrl.matches('^https?://.*') || data.thumbnailUrl.matches('^data:image/(jpeg|jpg|png|webp);base64,[A-Za-z0-9+/=]+$')))) &&
         (!('language' in data) ||
           (data.language is string &&
            data.language.size() <= 80)) &&
