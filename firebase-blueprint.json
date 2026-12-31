@@ -1,0 +1,52 @@
+{
+  "entities": {
+    "Video": {
+      "title": "Video",
+      "description": "A movie or video entry managed by the PradFlix admin and viewable by authenticated users.",
+      "type": "object",
+      "properties": {
+        "title": {
+          "type": "string",
+          "description": "Display title of the video or movie",
+          "maxLength": 120
+        },
+        "description": {
+          "type": "string",
+          "description": "Synopsis or description of the video",
+          "maxLength": 2000
+        },
+        "thumbnailUrl": {
+          "type": "string",
+          "description": "HTTPS URL for the video poster or thumbnail image",
+          "maxLength": 1000
+        },
+        "videoUrl": {
+          "type": "string",
+          "description": "HTTPS URL for the video stream or media file",
+          "maxLength": 1000
+        },
+        "category": {
+          "type": "string",
+          "description": "Genre or category label",
+          "maxLength": 50
+        },
+        "createdBy": {
+          "type": "string",
+          "description": "UID of the admin user who created the entry",
+          "maxLength": 128
+        },
+        "createdAt": {
+          "type": "number",
+          "description": "Unix timestamp in milliseconds when added"
+        }
+      },
+      "required": ["title", "description", "videoUrl", "category", "createdBy", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/videos/{videoId}": {
+      "schema": "Video",
+      "description": "Catalog of PradFlix videos"
+    }
+  }
+}

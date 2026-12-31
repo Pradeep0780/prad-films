@@ -1,0 +1,117 @@
+rules_version = '2';
+
+// ===============================================================
+// Assumed Data Model
+// ===============================================================
+//
+// This security rules file assumes the following data structures:
+//
+// Collection: videos
+// Document ID: {videoId} (auto-generated)
+// Fields:
+//   - title: string (required, 1..120 chars) - Display title of the video or movie
+//   - description: string (required, 1..2000 chars) - Synopsis or description of the video
+//   - thumbnailUrl: string (optional, 0..1000 chars, empty or http(s):// URL) - Poster/thumbnail image URL
+//   - videoUrl: string (required, 1..1000 chars, http(s):// URL) - Video stream or media URL
+//   - category: string (required, 1..50 chars) - Genre or category label
+//   - createdBy: string (required, immutable, 1..128 chars) - UID of the admin user who created the entry
+//   - createdAt: number (required, immutable, > 0) - Unix timestamp in milliseconds when added
+//
+// ===============================================================
+// Access Matrix
+// ===============================================================
+//
+// /videos/{videoId}:
+//   - get, list : Any authenticated user (isAuthenticated())
+//   - create    : Admin only (isAdmin()), valid Video schema, createdBy == request.auth.uid
+//   - update    : Admin only (isAdmin()), valid Video schema, createdBy & createdAt immutable
+//   - delete    : Admin only (isAdmin())
+//
+// All other paths:
+//   - read, write: Denied by default
+//
+// ===============================================================
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // ===============================================================
+    // Helper Functions
+    // ===============================================================
+
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
+    function isAdmin() {
+      return isAuthenticated() &&
+        request.auth.token.email == 'pradeepkumarkumar0780@gmail.com' &&
+        request.auth.token.email_verified == true;
+    }
+
+    function hasRequiredFields(fields) {
+      return request.resource.data.keys().hasAll(fields);
+    }
+
+    function hasOnlyAllowedFields(fields) {
+      return request.resource.data.keys().hasOnly(fields);
+    }
+
+    function areImmutableFieldsUnchanged(fields) {
+      return !request.resource.data.diff(resource.data).affectedKeys().hasAny(fields);
+    }
+
+    // ===============================================================
+    // Domain Validators
+    // ===============================================================
+
+    function isValidVideo(data) {
+      return hasRequiredFields(['title', 'description', 'videoUrl', 'category', 'createdBy', 'createdAt']) &&
+        hasOnlyAllowedFields(['title', 'description', 'thumbnailUrl', 'videoUrl', 'category', 'createdBy', 'createdAt']) &&
+        data.title is string &&
+        data.title.size() >= 1 &&
+        data.title.size() <= 120 &&
+        data.description is string &&
+        data.description.size() >= 1 &&
+        data.description.size() <= 2000 &&
+        data.videoUrl is string &&
+        data.videoUrl.size() <= 1000 &&
+        data.videoUrl.matches('^https?://.*') &&
+        (!('thumbnailUrl' in data) ||
+          (data.thumbnailUrl is string &&
+           data.thumbnailUrl.size() <= 1000 &&
+           (data.thumbnailUrl == '' || data.thumbnailUrl.matches('^https?://.*')))) &&
+        data.category is string &&
+        data.category.size() >= 1 &&
+        data.category.size() <= 50 &&
+        data.createdBy is string &&
+        data.createdBy.size() >= 1 &&
+        data.createdBy.size() <= 128 &&
+        (data.createdAt is int || data.createdAt is float) &&
+        data.createdAt > 0;
+    }
+
+    // ===============================================================
+    // Collection Rules
+    // ===============================================================
+
+    match /videos/{videoId} {
+      allow get, list: if isAuthenticated();
+      allow create: if isAdmin() &&
+        isValidVideo(request.resource.data) &&
+        request.resource.data.createdBy == request.auth.uid;
+      allow update: if isAdmin() &&
+        isValidVideo(request.resource.data) &&
+        areImmutableFieldsUnchanged(['createdBy', 'createdAt']);
+      allow delete: if isAdmin();
+    }
+
+    // ===============================================================
+    // Default Deny
+    // ===============================================================
+
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}
