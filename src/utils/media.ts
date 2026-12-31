@@ -47,8 +47,18 @@ export function isDirectVideoUrl(url: string): boolean {
 export function resolveThumbnail(
   video: Pick<VideoItem, 'thumbnailUrl' | 'videoUrl'>
 ): string | null {
-  if (video.thumbnailUrl && video.thumbnailUrl.trim()) {
-    return video.thumbnailUrl.trim();
+  const raw = video.thumbnailUrl?.trim();
+  if (raw) {
+    // Auto-convert Google Drive share links to direct thumbnail URLs
+    const driveFileMatch = raw.match(/drive\.google\.com\/file\/d\/([^/?#]+)/i);
+    if (driveFileMatch?.[1]) {
+      return `https://drive.google.com/thumbnail?id=${driveFileMatch[1]}&sz=w1200`;
+    }
+    const driveOpenMatch = raw.match(/drive\.google\.com\/open\?id=([^&#]+)/i);
+    if (driveOpenMatch?.[1]) {
+      return `https://drive.google.com/thumbnail?id=${driveOpenMatch[1]}&sz=w1200`;
+    }
+    return raw;
   }
   const ytId = getYouTubeId(video.videoUrl);
   if (ytId) {
