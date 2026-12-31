@@ -81,6 +81,15 @@ function getVimeoId(url: string): string | null {
   return null;
 }
 
+function isDirectVideoUrl(url: string): boolean {
+  try {
+    const parsed = new URL(url);
+    return /\.(mp4|webm|ogg|mov|m4v)$/i.test(parsed.pathname);
+  } catch {
+    return false;
+  }
+}
+
 function resolveThumbnail(video: Pick<VideoItem, 'thumbnailUrl' | 'videoUrl'>): string | null {
   if (video.thumbnailUrl && video.thumbnailUrl.trim()) {
     return video.thumbnailUrl.trim();
@@ -104,6 +113,7 @@ export default function App() {
   const [selectedCategory, setSelectedCategory] = useState('All');
 
   const [activeVideo, setActiveVideo] = useState<VideoItem | null>(null);
+  const [playerMode, setPlayerMode] = useState<'auto' | 'iframe' | 'video'>('auto');
   const [showAdminPanel, setShowAdminPanel] = useState(false);
 
   // Admin form state
@@ -948,7 +958,7 @@ export default function App() {
             <div style={{ background: '#000', aspectRatio: '16 / 9' }}>
               {(() => {
                 const ytId = getYouTubeId(activeVideo.videoUrl);
-                if (ytId) {
+                if (ytId && playerMode !== 'video') {
                   return (
                     <iframe
                       src={`https://www.youtube.com/embed/${ytId}?autoplay=1`}
@@ -960,7 +970,7 @@ export default function App() {
                   );
                 }
                 const vimeoId = getVimeoId(activeVideo.videoUrl);
-                if (vimeoId) {
+                if (vimeoId && playerMode !== 'video') {
                   return (
                     <iframe
                       src={`https://player.vimeo.com/video/${vimeoId}?autoplay=1`}
@@ -971,13 +981,32 @@ export default function App() {
                     />
                   );
                 }
+                const useVideoTag =
+                  playerMode === 'video' ||
+                  (playerMode === 'auto' && isDirectVideoUrl(activeVideo.videoUrl));
+
+                if (useVideoTag) {
+                  return (
+                    <video
+                      key={activeVideo.videoUrl}
+                      src={activeVideo.videoUrl}
+                      controls
+                      autoPlay
+                      playsInline
+                      style={{ width: '100%', height: '100%' }}
+                    />
+                  );
+                }
+
                 return (
-                  <video
+                  <iframe
+                    key={activeVideo.videoUrl}
                     src={activeVideo.videoUrl}
-                    controls
-                    autoPlay
-                    playsInline
-                    style={{ width: '100%', height: '100%' }}
+                    title={activeVideo.title}
+                    allow="autoplay; fullscreen; encrypted-media; picture-in-picture"
+                    allowFullScreen
+                    referrerPolicy="no-referrer"
+                    style={{ width: '100%', height: '100%', border: 'none' }}
                   />
                 );
               })()}
@@ -987,12 +1016,46 @@ export default function App() {
               <p style={{ color: '#d4d4dc', fontSize: '0.95rem', marginBottom: '1rem' }}>
                 {activeVideo.description}
               </p>
-              <div style={{ display: 'flex', gap: '0.75rem', flexWrap: 'wrap' }}>
+              <div style={{ display: 'flex', gap: '0.75rem', flexWrap: 'wrap', alignItems: 'center' }}>
+                <button
+                  onClick={() =>
+                    setPlayerMode((prev) => {
+                      const currentlyVideo =
+                        prev === 'video' ||
+                        (prev === 'auto' &&
+                          !getYouTubeId(activeVideo.videoUrl) &&
+                          !getVimeoId(activeVideo.videoUrl) &&
+                          isDirectVideoUrl(activeVideo.videoUrl));
+                      return currentlyVideo ? 'iframe' : 'video';
+                    })
+                  }
+                  style={{
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    gap: '0.4rem',
+                    padding: '0.55rem 1rem',
+                    borderRadius: '8px',
+                    border: '1px solid #252530',
+                    background: '#181820',
+                    color: '#f4f4f7',
+                    fontSize: '0.85rem',
+                    fontWeight: 600,
+                    cursor: 'pointer',
+                  }}
+                >
+                  {playerMode === 'video' ||
+                  (playerMode === 'auto' &&
+                    !getYouTubeId(activeVideo.videoUrl) &&
+                    !getVimeoId(activeVideo.videoUrl) &&
+                    isDirectVideoUrl(activeVideo.videoUrl))
+                    ? 'Switch to Embed Player'
+                    : 'Switch to Direct Video'}
+                </button>
+
                 <a
                   href={activeVideo.videoUrl}
                   target="_blank"
                   rel="noopener noreferrer"
-                  download
                   style={{
                     display: 'inline-flex',
                     alignItems: 'center',
@@ -1008,7 +1071,7 @@ export default function App() {
                   }}
                 >
                   <Download size={15} />
-                  Download / Open Video
+                  Open / Download Link
                   <ExternalLink size={13} />
                 </a>
               </div>
