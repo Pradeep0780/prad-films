@@ -41,6 +41,8 @@ export function MovieDetail({
 }: MovieDetailProps) {
   const [playerReady, setPlayerReady] = useState(false);
   const [playerMode, setPlayerMode] = useState<'auto' | 'iframe' | 'video'>('auto');
+  const [downloading, setDownloading] = useState(false);
+  const [downloadError, setDownloadError] = useState<string | null>(null);
   const playerRef = useRef<HTMLDivElement | null>(null);
 
   const thumb = resolveThumbnail(video);
@@ -52,6 +54,37 @@ export function MovieDetail({
 
   const scrollToPlayer = () => {
     playerRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  };
+
+  const handleDownload = async () => {
+    setDownloadError(null);
+    setDownloading(true);
+    try {
+      const params = new URLSearchParams({
+        url: video.videoUrl,
+        title: video.title,
+      });
+      const probeRes = await fetch(`/api/download?probe=1&${params.toString()}`);
+      if (!probeRes.ok) {
+        const data = await probeRes.json().catch(() => ({}));
+        throw new Error(
+          data.error || 'This video link cannot be downloaded directly.'
+        );
+      }
+
+      const link = document.createElement('a');
+      link.href = `/api/download?${params.toString()}`;
+      link.download = `${video.title}.mp4`;
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+    } catch (err) {
+      setDownloadError(
+        err instanceof Error ? err.message : 'Unable to download this video.'
+      );
+    } finally {
+      setDownloading(false);
+    }
   };
 
   return (
@@ -204,18 +237,30 @@ export function MovieDetail({
                 Watch &amp; Stream Below
               </button>
 
-              <a
-                href={video.videoUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-                download
+              <button
+                type="button"
+                disabled={downloading}
+                onClick={handleDownload}
                 className="pf-btn pf-btn-gold"
                 style={{ padding: '0.85rem 1.45rem', fontSize: '0.95rem' }}
               >
                 <Download size={17} />
-                Download Video
-              </a>
+                {downloading ? 'Preparing...' : 'Download Video'}
+              </button>
             </div>
+
+            {downloadError && (
+              <p
+                role="alert"
+                style={{
+                  marginTop: '0.85rem',
+                  color: '#fde68a',
+                  fontSize: '0.86rem',
+                }}
+              >
+                {downloadError}
+              </p>
+            )}
           </div>
         </div>
       </section>
@@ -252,17 +297,16 @@ export function MovieDetail({
               </button>
             )}
 
-            <a
-              href={video.videoUrl}
-              target="_blank"
-              rel="noopener noreferrer"
-              download
+            <button
+              type="button"
+              disabled={downloading}
+              onClick={handleDownload}
               className="pf-btn pf-btn-gold"
               style={{ fontSize: '0.82rem', padding: '0.45rem 0.9rem' }}
             >
               <Download size={14} />
-              Download
-            </a>
+              {downloading ? 'Preparing...' : 'Download'}
+            </button>
 
             <a
               href={video.videoUrl}
