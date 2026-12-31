@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   GoogleAuthProvider,
   User,
@@ -18,22 +18,35 @@ import {
   updateDoc,
 } from 'firebase/firestore';
 import {
+  ArrowDown,
+  ArrowLeft,
+  Clapperboard,
   Download,
   ExternalLink,
   Film,
   LogOut,
+  MonitorPlay,
   Pencil,
   Play,
   Plus,
   Search,
   ShieldCheck,
+  Sparkles,
   Trash2,
-  X,
 } from 'lucide-react';
 import { OperationType, auth, db, handleFirestoreError } from './firebase';
 
 const ADMIN_EMAIL = 'pradeepkumarkumar0780@gmail.com';
-const CATEGORIES = ['All', 'Action', 'Drama', 'Sci-Fi', 'Comedy', 'Thriller', 'Short Film', 'Other'];
+const CATEGORIES = [
+  'All',
+  'Action',
+  'Drama',
+  'Sci-Fi',
+  'Comedy',
+  'Thriller',
+  'Short Film',
+  'Other',
+];
 
 interface VideoItem {
   id: string;
@@ -90,7 +103,9 @@ function isDirectVideoUrl(url: string): boolean {
   }
 }
 
-function resolveThumbnail(video: Pick<VideoItem, 'thumbnailUrl' | 'videoUrl'>): string | null {
+function resolveThumbnail(
+  video: Pick<VideoItem, 'thumbnailUrl' | 'videoUrl'>
+): string | null {
   if (video.thumbnailUrl && video.thumbnailUrl.trim()) {
     return video.thumbnailUrl.trim();
   }
@@ -112,8 +127,12 @@ export default function App() {
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedCategory, setSelectedCategory] = useState('All');
 
-  const [activeVideo, setActiveVideo] = useState<VideoItem | null>(null);
+  // Detail page state (does NOT autoplay on card click)
+  const [selectedVideo, setSelectedVideo] = useState<VideoItem | null>(null);
+  const [playerReady, setPlayerReady] = useState(false);
   const [playerMode, setPlayerMode] = useState<'auto' | 'iframe' | 'video'>('auto');
+  const playerSectionRef = useRef<HTMLDivElement | null>(null);
+
   const [showAdminPanel, setShowAdminPanel] = useState(false);
 
   // Admin form state
@@ -152,6 +171,7 @@ export default function App() {
       if (!u) {
         setVideos([]);
         setShowAdminPanel(false);
+        setSelectedVideo(null);
         return;
       }
 
@@ -182,6 +202,18 @@ export default function App() {
 
   const isAdmin =
     Boolean(user?.email) && user!.email!.toLowerCase() === ADMIN_EMAIL;
+
+  const openMovieDetail = (video: VideoItem) => {
+    setSelectedVideo(video);
+    setPlayerReady(false);
+    setPlayerMode('auto');
+    setShowAdminPanel(false);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
+  const scrollToPlayer = () => {
+    playerSectionRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  };
 
   const handleSignIn = async () => {
     setAuthError(null);
@@ -234,7 +266,9 @@ export default function App() {
     setVideoUrl(video.videoUrl);
     setCategory(video.category || 'Action');
     setFormError(null);
+    setSelectedVideo(null);
     setShowAdminPanel(true);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
   const handleSaveVideo = async (e: React.FormEvent) => {
@@ -282,6 +316,7 @@ export default function App() {
         });
       }
       resetForm();
+      setShowAdminPanel(false);
     } catch (err) {
       handleFirestoreError(
         err,
@@ -297,7 +332,7 @@ export default function App() {
     if (!user || !isAdmin) return;
     try {
       await deleteDoc(doc(db, 'videos', id));
-      if (activeVideo?.id === id) setActiveVideo(null);
+      if (selectedVideo?.id === id) setSelectedVideo(null);
       if (editingId === id) resetForm();
     } catch (err) {
       handleFirestoreError(err, OperationType.DELETE, `videos/${id}`);
@@ -317,15 +352,32 @@ export default function App() {
     });
   }, [videos, searchQuery, selectedCategory]);
 
+  const featuredVideo = videos[0] || null;
+  const relatedVideos = useMemo(() => {
+    if (!selectedVideo) return [];
+    return videos.filter((v) => v.id !== selectedVideo.id).slice(0, 6);
+  }, [videos, selectedVideo]);
+
   if (authLoading) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-[#070709] text-zinc-400">
-        Loading PradFlix...
+      <div
+        style={{
+          minHeight: '100vh',
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'center',
+          background: '#060609',
+          color: '#a1a1b5',
+          fontSize: '0.95rem',
+          letterSpacing: '0.06em',
+        }}
+      >
+        Loading PRAD Films...
       </div>
     );
   }
 
-  // Required login wall for all viewers
+  // Required Login Gate
   if (!user) {
     return (
       <div
@@ -336,69 +388,81 @@ export default function App() {
           alignItems: 'center',
           justifyContent: 'center',
           padding: '2rem',
+          position: 'relative',
+          overflow: 'hidden',
           background:
-            'radial-gradient(circle at top, rgba(229,9,20,0.16), #070709 60%)',
+            'radial-gradient(ellipse at 50% 0%, rgba(225,29,72,0.22), transparent 55%), radial-gradient(circle at 85% 80%, rgba(245,158,11,0.12), transparent 45%), #060609',
         }}
       >
         <div
           style={{
             width: '100%',
-            maxWidth: '420px',
-            background: '#111116',
-            border: '1px solid #252530',
-            borderRadius: '16px',
-            padding: '2.25rem',
+            maxWidth: '450px',
+            background: 'rgba(19, 19, 28, 0.86)',
+            backdropFilter: 'blur(24px)',
+            border: '1px solid rgba(255,255,255,0.1)',
+            borderRadius: '24px',
+            padding: '2.75rem 2.25rem',
             textAlign: 'center',
-            boxShadow: '0 24px 64px rgba(0,0,0,0.6)',
+            boxShadow: '0 32px 90px rgba(0,0,0,0.75)',
           }}
         >
           <div
             style={{
-              display: 'inline-flex',
+              width: '58px',
+              height: '58px',
+              margin: '0 auto 1.25rem',
+              borderRadius: '16px',
+              background: 'linear-gradient(135deg, #e11d48 0%, #be123c 55%, #f59e0b 100%)',
+              display: 'flex',
               alignItems: 'center',
-              gap: '0.5rem',
-              fontSize: '1.75rem',
-              fontWeight: 800,
-              letterSpacing: '0.04em',
-              marginBottom: '0.75rem',
+              justifyContent: 'center',
+              boxShadow: '0 12px 32px rgba(225,29,72,0.4)',
             }}
           >
-            <Film size={28} color="#e50914" />
-            <span>
-              PRAD<span style={{ color: '#e50914' }}>FLIX</span>
-            </span>
+            <Clapperboard size={28} color="#fff" />
           </div>
-          <p style={{ color: '#9a9aa8', fontSize: '0.95rem', marginBottom: '1.75rem' }}>
-            Sign in to watch movies and streams on PradFlix.
+
+          <h1
+            style={{
+              fontSize: '1.9rem',
+              fontWeight: 800,
+              letterSpacing: '0.08em',
+              textTransform: 'uppercase',
+              marginBottom: '0.45rem',
+            }}
+          >
+            PRAD <span style={{ color: '#f59e0b' }}>Films</span>
+          </h1>
+
+          <p
+            style={{
+              color: '#a1a1b5',
+              fontSize: '0.95rem',
+              marginBottom: '2rem',
+              lineHeight: 1.6,
+            }}
+          >
+            Sign in to explore the catalog, stream movies, and download releases on PRAD Films.
           </p>
 
           <button
             onClick={handleSignIn}
-            style={{
-              width: '100%',
-              padding: '0.85rem 1.25rem',
-              borderRadius: '10px',
-              border: 'none',
-              background: '#e50914',
-              color: '#ffffff',
-              fontWeight: 600,
-              fontSize: '1rem',
-              cursor: 'pointer',
-            }}
+            className="pf-btn pf-btn-primary"
+            style={{ width: '100%', padding: '0.9rem 1.4rem', fontSize: '1rem' }}
           >
             Sign in with Google
           </button>
 
           {showBrowserLink && (
-            <div style={{ marginTop: '1rem' }}>
+            <div style={{ marginTop: '1.1rem' }}>
               <a
                 href={standaloneUrl}
                 target="_blank"
                 rel="noopener noreferrer"
                 style={{
-                  display: 'inline-block',
-                  color: '#facc15',
-                  fontSize: '0.9rem',
+                  color: '#fcd34d',
+                  fontSize: '0.88rem',
                   textDecoration: 'underline',
                 }}
               >
@@ -412,7 +476,7 @@ export default function App() {
               role="alert"
               style={{
                 marginTop: '1rem',
-                color: '#fca5a5',
+                color: '#fda4af',
                 fontSize: '0.85rem',
                 wordBreak: 'break-word',
               }}
@@ -426,89 +490,95 @@ export default function App() {
   }
 
   return (
-    <div style={{ minHeight: '100vh', background: '#070709', color: '#f4f4f7' }}>
-      {/* Header */}
-      <header
-        style={{
-          position: 'sticky',
-          top: 0,
-          zIndex: 30,
-          background: 'rgba(7,7,9,0.9)',
-          backdropFilter: 'blur(12px)',
-          borderBottom: '1px solid #252530',
-          padding: '0.9rem 1.5rem',
-          display: 'flex',
-          flexWrap: 'wrap',
-          alignItems: 'center',
-          justifyContent: 'space-between',
-          gap: '1rem',
-        }}
-      >
-        <div style={{ display: 'flex', alignItems: 'center', gap: '0.6rem' }}>
-          <Film size={24} color="#e50914" />
-          <span style={{ fontWeight: 800, fontSize: '1.25rem', letterSpacing: '0.04em' }}>
-            PRAD<span style={{ color: '#e50914' }}>FLIX</span>
-          </span>
-        </div>
-
-        <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', flexWrap: 'wrap' }}>
-          {isAdmin && (
-            <button
-              onClick={() => setShowAdminPanel((prev) => !prev)}
-              style={{
-                display: 'inline-flex',
-                alignItems: 'center',
-                gap: '0.4rem',
-                padding: '0.5rem 0.9rem',
-                borderRadius: '8px',
-                border: '1px solid #eab308',
-                background: showAdminPanel ? '#eab308' : 'rgba(234,179,8,0.12)',
-                color: showAdminPanel ? '#000' : '#facc15',
-                fontWeight: 600,
-                fontSize: '0.85rem',
-                cursor: 'pointer',
-              }}
-            >
-              <ShieldCheck size={16} />
-              {showAdminPanel ? 'Back to Catalog' : 'Admin Panel'}
-            </button>
-          )}
-
-          <span style={{ fontSize: '0.85rem', color: '#9a9aa8' }}>
-            {user.email}
-          </span>
-
+    <div style={{ minHeight: '100vh', background: '#060609', color: '#f7f7fa' }}>
+      {/* Top Navbar */}
+      <header className="pf-navbar">
+        <div className="pf-navbar-inner">
           <button
-            onClick={() => signOut(auth)}
-            style={{
-              display: 'inline-flex',
-              alignItems: 'center',
-              gap: '0.35rem',
-              padding: '0.5rem 0.85rem',
-              borderRadius: '8px',
-              border: '1px solid #252530',
-              background: '#111116',
-              color: '#f4f4f7',
-              fontSize: '0.85rem',
-              cursor: 'pointer',
+            className="pf-brand"
+            onClick={() => {
+              setSelectedVideo(null);
+              setShowAdminPanel(false);
             }}
           >
-            <LogOut size={15} />
-            Sign Out
+            <div className="pf-brand-mark">
+              <Clapperboard size={18} color="#fff" />
+            </div>
+            <span className="pf-brand-text">
+              PRAD <span>Films</span>
+            </span>
           </button>
+
+          {/* Search inside navbar when browsing */}
+          {!selectedVideo && (
+            <div style={{ position: 'relative', flex: '1 1 260px', maxWidth: '380px' }}>
+              <Search
+                size={16}
+                color="#6c6c80"
+                style={{
+                  position: 'absolute',
+                  left: '0.9rem',
+                  top: '50%',
+                  transform: 'translateY(-50%)',
+                }}
+              />
+              <input
+                type="text"
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                placeholder="Search movies, genres, stories..."
+                className="pf-input"
+                style={{ paddingLeft: '2.45rem', background: 'rgba(255,255,255,0.04)' }}
+              />
+            </div>
+          )}
+
+          <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', flexWrap: 'wrap' }}>
+            {isAdmin && (
+              <button
+                onClick={() => {
+                  setSelectedVideo(null);
+                  setShowAdminPanel((prev) => !prev);
+                }}
+                className={`pf-btn pf-btn-gold ${showAdminPanel ? 'active' : ''}`}
+              >
+                <ShieldCheck size={16} />
+                {showAdminPanel ? 'Close Studio' : 'Admin Studio'}
+              </button>
+            )}
+
+            <div
+              style={{
+                padding: '0.4rem 0.8rem',
+                borderRadius: '999px',
+                background: 'rgba(255,255,255,0.04)',
+                border: '1px solid rgba(255,255,255,0.08)',
+                fontSize: '0.82rem',
+                color: '#a1a1b5',
+              }}
+            >
+              {user.email}
+            </div>
+
+            <button onClick={() => signOut(auth)} className="pf-btn pf-btn-ghost">
+              <LogOut size={15} />
+              Sign Out
+            </button>
+          </div>
         </div>
       </header>
 
-      <main style={{ maxWidth: '1200px', margin: '0 auto', padding: '1.5rem' }}>
-        {/* Admin Panel */}
+      <main style={{ maxWidth: '1360px', margin: '0 auto', padding: '1.75rem 1.5rem 4rem' }}>
+        {/* Admin Studio Panel */}
         {isAdmin && showAdminPanel && (
           <section
             style={{
-              background: '#111116',
-              border: '1px solid #252530',
-              borderRadius: '14px',
-              padding: '1.5rem',
-              marginBottom: '2rem',
+              background: 'linear-gradient(180deg, #161622 0%, #101018 100%)',
+              border: '1px solid rgba(245,158,11,0.3)',
+              borderRadius: '20px',
+              padding: '2rem',
+              marginBottom: '2.5rem',
+              boxShadow: '0 24px 60px rgba(0,0,0,0.55)',
             }}
           >
             <div
@@ -516,24 +586,21 @@ export default function App() {
                 display: 'flex',
                 justifyContent: 'space-between',
                 alignItems: 'center',
-                marginBottom: '1.25rem',
+                marginBottom: '1.5rem',
+                flexWrap: 'wrap',
+                gap: '1rem',
               }}
             >
-              <h2 style={{ fontSize: '1.25rem', fontWeight: 700 }}>
-                {editingId ? 'Edit Movie / Video' : 'Add Movie / Video'}
-              </h2>
+              <div>
+                <h2 style={{ fontSize: '1.35rem', fontWeight: 700 }}>
+                  {editingId ? 'Edit Release' : 'Publish New Release'}
+                </h2>
+                <p style={{ fontSize: '0.88rem', color: '#a1a1b5' }}>
+                  Add a video link, poster thumbnail, and synopsis to PRAD Films.
+                </p>
+              </div>
               {editingId && (
-                <button
-                  onClick={resetForm}
-                  style={{
-                    background: 'transparent',
-                    border: '1px solid #252530',
-                    color: '#9a9aa8',
-                    padding: '0.35rem 0.75rem',
-                    borderRadius: '6px',
-                    cursor: 'pointer',
-                  }}
-                >
+                <button onClick={resetForm} className="pf-btn pf-btn-ghost">
                   Cancel Edit
                 </button>
               )}
@@ -541,47 +608,34 @@ export default function App() {
 
             <form
               onSubmit={handleSaveVideo}
-              style={{ display: 'grid', gap: '1rem', maxWidth: '720px' }}
+              style={{ display: 'grid', gap: '1.1rem', maxWidth: '780px' }}
             >
-              <div>
-                <label style={{ display: 'block', fontSize: '0.85rem', color: '#9a9aa8', marginBottom: '0.35rem' }}>
-                  Title *
-                </label>
-                <input
-                  type="text"
-                  value={title}
-                  onChange={(e) => setTitle(e.target.value)}
-                  maxLength={120}
-                  placeholder="Enter movie or video title"
-                  required
-                  style={inputStyle}
-                />
-              </div>
-
-              <div style={{ display: 'grid', gridTemplateColumns: '1fr 180px', gap: '1rem' }}>
+              <div
+                style={{
+                  display: 'grid',
+                  gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))',
+                  gap: '1rem',
+                }}
+              >
                 <div>
-                  <label style={{ display: 'block', fontSize: '0.85rem', color: '#9a9aa8', marginBottom: '0.35rem' }}>
-                    Video URL * (MP4, WebM, YouTube, or Vimeo)
-                  </label>
+                  <label style={labelStyle}>Title *</label>
                   <input
-                    type="url"
-                    value={videoUrl}
-                    onChange={(e) => setVideoUrl(e.target.value)}
-                    maxLength={1000}
-                    placeholder="https://..."
+                    type="text"
+                    value={title}
+                    onChange={(e) => setTitle(e.target.value)}
+                    maxLength={120}
+                    placeholder="Movie or video title"
                     required
-                    style={inputStyle}
+                    className="pf-input"
                   />
                 </div>
 
                 <div>
-                  <label style={{ display: 'block', fontSize: '0.85rem', color: '#9a9aa8', marginBottom: '0.35rem' }}>
-                    Category
-                  </label>
+                  <label style={labelStyle}>Category</label>
                   <select
                     value={category}
                     onChange={(e) => setCategory(e.target.value)}
-                    style={inputStyle}
+                    className="pf-input"
                   >
                     {CATEGORIES.filter((c) => c !== 'All').map((c) => (
                       <option key={c} value={c}>
@@ -593,8 +647,23 @@ export default function App() {
               </div>
 
               <div>
-                <label style={{ display: 'block', fontSize: '0.85rem', color: '#9a9aa8', marginBottom: '0.35rem' }}>
-                  Thumbnail URL (optional — auto-detected for YouTube)
+                <label style={labelStyle}>
+                  Video URL * (Stream link, embed URL, YouTube, Vimeo, or MP4)
+                </label>
+                <input
+                  type="url"
+                  value={videoUrl}
+                  onChange={(e) => setVideoUrl(e.target.value)}
+                  maxLength={1000}
+                  placeholder="https://..."
+                  required
+                  className="pf-input"
+                />
+              </div>
+
+              <div>
+                <label style={labelStyle}>
+                  Thumbnail / Poster URL (optional — auto-detected for YouTube)
                 </label>
                 <input
                   type="url"
@@ -602,27 +671,26 @@ export default function App() {
                   onChange={(e) => setThumbnailUrl(e.target.value)}
                   maxLength={1000}
                   placeholder="https://.../poster.jpg"
-                  style={inputStyle}
+                  className="pf-input"
                 />
               </div>
 
               <div>
-                <label style={{ display: 'block', fontSize: '0.85rem', color: '#9a9aa8', marginBottom: '0.35rem' }}>
-                  Description *
-                </label>
+                <label style={labelStyle}>Description / Synopsis *</label>
                 <textarea
                   value={description}
                   onChange={(e) => setDescription(e.target.value)}
                   maxLength={2000}
                   rows={3}
-                  placeholder="Enter movie synopsis or video details..."
+                  placeholder="Write a compelling description for viewers..."
                   required
-                  style={{ ...inputStyle, resize: 'vertical' }}
+                  className="pf-input"
+                  style={{ resize: 'vertical' }}
                 />
               </div>
 
               {formError && (
-                <p role="alert" style={{ color: '#fca5a5', fontSize: '0.85rem' }}>
+                <p role="alert" style={{ color: '#fda4af', fontSize: '0.88rem' }}>
                   {formError}
                 </p>
               )}
@@ -631,477 +699,703 @@ export default function App() {
                 <button
                   type="submit"
                   disabled={saving}
-                  style={{
-                    display: 'inline-flex',
-                    alignItems: 'center',
-                    gap: '0.45rem',
-                    padding: '0.7rem 1.25rem',
-                    borderRadius: '8px',
-                    border: 'none',
-                    background: '#e50914',
-                    color: '#fff',
-                    fontWeight: 600,
-                    cursor: saving ? 'not-allowed' : 'pointer',
-                  }}
+                  className="pf-btn pf-btn-primary"
                 >
                   <Plus size={16} />
                   {saving
-                    ? 'Saving...'
+                    ? 'Publishing...'
                     : editingId
-                    ? 'Update Video'
-                    : 'Publish Video'}
+                    ? 'Save Changes'
+                    : 'Publish to PRAD Films'}
                 </button>
               </div>
             </form>
           </section>
         )}
 
-        {/* Search & Category Filter */}
-        <div
-          style={{
-            display: 'flex',
-            flexWrap: 'wrap',
-            alignItems: 'center',
-            justifyContent: 'space-between',
-            gap: '1rem',
-            marginBottom: '1.5rem',
-          }}
-        >
-          <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap' }}>
-            {CATEGORIES.map((cat) => {
-              const active = selectedCategory === cat;
-              return (
-                <button
-                  key={cat}
-                  onClick={() => setSelectedCategory(cat)}
-                  style={{
-                    padding: '0.4rem 0.9rem',
-                    borderRadius: '999px',
-                    border: active ? '1px solid #e50914' : '1px solid #252530',
-                    background: active ? '#e50914' : '#111116',
-                    color: active ? '#fff' : '#9a9aa8',
-                    fontSize: '0.85rem',
-                    cursor: 'pointer',
-                  }}
-                >
-                  {cat}
-                </button>
-              );
-            })}
-          </div>
-
-          <div style={{ position: 'relative', minWidth: '240px' }}>
-            <Search
-              size={16}
-              color="#9a9aa8"
-              style={{ position: 'absolute', left: '0.75rem', top: '50%', transform: 'translateY(-50%)' }}
-            />
-            <input
-              type="text"
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder="Search titles..."
-              style={{
-                ...inputStyle,
-                paddingLeft: '2.25rem',
-              }}
-            />
-          </div>
-        </div>
-
-        {/* Video Grid */}
-        {videosLoading ? (
-          <p style={{ color: '#9a9aa8' }}>Loading catalog...</p>
-        ) : filteredVideos.length === 0 ? (
-          <div
-            style={{
-              background: '#111116',
-              border: '1px solid #252530',
-              borderRadius: '14px',
-              padding: '3rem 1.5rem',
-              textAlign: 'center',
-              color: '#9a9aa8',
-            }}
-          >
-            <Film size={36} style={{ margin: '0 auto 0.75rem', opacity: 0.6 }} />
-            <p style={{ fontSize: '1rem', color: '#f4f4f7', marginBottom: '0.35rem' }}>
-              No videos available yet
-            </p>
-            <p style={{ fontSize: '0.9rem' }}>
-              {isAdmin
-                ? 'Open the Admin Panel above to add your first video URL, thumbnail, and description.'
-                : 'Check back soon for new releases on PradFlix.'}
-            </p>
-          </div>
-        ) : (
-          <div
-            style={{
-              display: 'grid',
-              gridTemplateColumns: 'repeat(auto-fill, minmax(260px, 1fr))',
-              gap: '1.25rem',
-            }}
-          >
-            {filteredVideos.map((video) => {
-              const thumb = resolveThumbnail(video);
-              return (
-                <article
-                  key={video.id}
-                  style={{
-                    background: '#111116',
-                    border: '1px solid #252530',
-                    borderRadius: '12px',
-                    overflow: 'hidden',
-                    display: 'flex',
-                    flexDirection: 'column',
-                  }}
-                >
-                  <div
-                    onClick={() => setActiveVideo(video)}
-                    style={{
-                      position: 'relative',
-                      aspectRatio: '16 / 9',
-                      background: '#181820',
-                      cursor: 'pointer',
-                      overflow: 'hidden',
-                    }}
-                  >
-                    {thumb ? (
-                      <img
-                        src={thumb}
-                        alt={video.title}
-                        style={{ width: '100%', height: '100%', objectFit: 'cover' }}
-                      />
-                    ) : (
-                      <div
-                        style={{
-                          width: '100%',
-                          height: '100%',
-                          display: 'flex',
-                          alignItems: 'center',
-                          justifyContent: 'center',
-                          background: 'linear-gradient(135deg, #1a1a24, #0d0d12)',
-                        }}
-                      >
-                        <Film size={36} color="#525260" />
-                      </div>
-                    )}
-                    <div
-                      style={{
-                        position: 'absolute',
-                        inset: 0,
-                        background: 'rgba(0,0,0,0.35)',
-                        display: 'flex',
-                        alignItems: 'center',
-                        justifyContent: 'center',
-                      }}
-                    >
-                      <div
-                        style={{
-                          width: '48px',
-                          height: '48px',
-                          borderRadius: '999px',
-                          background: 'rgba(229,9,20,0.92)',
-                          display: 'flex',
-                          alignItems: 'center',
-                          justifyContent: 'center',
-                        }}
-                      >
-                        <Play size={22} fill="#fff" color="#fff" />
-                      </div>
-                    </div>
-                  </div>
-
-                  <div style={{ padding: '1rem', flex: 1, display: 'flex', flexDirection: 'column' }}>
-                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '0.5rem', marginBottom: '0.35rem' }}>
-                      <span
-                        style={{
-                          fontSize: '0.72rem',
-                          textTransform: 'uppercase',
-                          letterSpacing: '0.06em',
-                          color: '#e50914',
-                          fontWeight: 700,
-                        }}
-                      >
-                        {video.category}
-                      </span>
-                    </div>
-
-                    <h3
-                      onClick={() => setActiveVideo(video)}
-                      style={{
-                        fontSize: '1.05rem',
-                        fontWeight: 700,
-                        marginBottom: '0.4rem',
-                        cursor: 'pointer',
-                      }}
-                    >
-                      {video.title}
-                    </h3>
-
-                    <p
-                      style={{
-                        fontSize: '0.86rem',
-                        color: '#9a9aa8',
-                        display: '-webkit-box',
-                        WebkitLineClamp: 2,
-                        WebkitBoxOrient: 'vertical',
-                        overflow: 'hidden',
-                        marginBottom: '1rem',
-                        flex: 1,
-                      }}
-                    >
-                      {video.description}
-                    </p>
-
-                    <div style={{ display: 'flex', gap: '0.5rem', alignItems: 'center' }}>
-                      <button
-                        onClick={() => setActiveVideo(video)}
-                        style={{
-                          flex: 1,
-                          display: 'inline-flex',
-                          alignItems: 'center',
-                          justifyContent: 'center',
-                          gap: '0.4rem',
-                          padding: '0.55rem 0.85rem',
-                          borderRadius: '8px',
-                          border: 'none',
-                          background: '#e50914',
-                          color: '#fff',
-                          fontWeight: 600,
-                          fontSize: '0.85rem',
-                          cursor: 'pointer',
-                        }}
-                      >
-                        <Play size={14} fill="#fff" />
-                        Watch Online
-                      </button>
-
-                      {isAdmin && (
-                        <>
-                          <button
-                            onClick={() => startEdit(video)}
-                            title="Edit"
-                            style={iconBtnStyle}
-                          >
-                            <Pencil size={15} />
-                          </button>
-                          <button
-                            onClick={() => handleDeleteVideo(video.id)}
-                            title="Delete"
-                            style={iconBtnStyle}
-                          >
-                            <Trash2 size={15} color="#f87171" />
-                          </button>
-                        </>
-                      )}
-                    </div>
-                  </div>
-                </article>
-              );
-            })}
-          </div>
-        )}
-      </main>
-
-      {/* Watch Online Modal */}
-      {activeVideo && (
-        <div
-          onClick={() => setActiveVideo(null)}
-          style={{
-            position: 'fixed',
-            inset: 0,
-            zIndex: 50,
-            background: 'rgba(0,0,0,0.85)',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            padding: '1.25rem',
-          }}
-        >
-          <div
-            onClick={(e) => e.stopPropagation()}
-            style={{
-              width: '100%',
-              maxWidth: '900px',
-              background: '#111116',
-              border: '1px solid #252530',
-              borderRadius: '14px',
-              overflow: 'hidden',
-            }}
-          >
+        {/* MOVIE DETAIL VIEW (Scroll down to Watch + Download) */}
+        {selectedVideo ? (
+          <div>
             <div
               style={{
                 display: 'flex',
-                justifyContent: 'space-between',
                 alignItems: 'center',
-                padding: '0.9rem 1.25rem',
-                borderBottom: '1px solid #252530',
+                justifyContent: 'space-between',
+                marginBottom: '1.25rem',
+                flexWrap: 'wrap',
+                gap: '0.75rem',
               }}
             >
-              <div>
-                <h2 style={{ fontSize: '1.15rem', fontWeight: 700 }}>
-                  {activeVideo.title}
-                </h2>
-                <span style={{ fontSize: '0.8rem', color: '#9a9aa8' }}>
-                  {activeVideo.category}
-                </span>
-              </div>
               <button
-                onClick={() => setActiveVideo(null)}
-                style={iconBtnStyle}
-                aria-label="Close player"
+                onClick={() => setSelectedVideo(null)}
+                className="pf-btn pf-btn-ghost"
               >
-                <X size={18} />
+                <ArrowLeft size={16} />
+                Back to Browse
               </button>
+
+              {isAdmin && (
+                <div style={{ display: 'flex', gap: '0.5rem' }}>
+                  <button
+                    onClick={() => startEdit(selectedVideo)}
+                    className="pf-btn pf-btn-ghost"
+                  >
+                    <Pencil size={15} />
+                    Edit
+                  </button>
+                  <button
+                    onClick={() => handleDeleteVideo(selectedVideo.id)}
+                    className="pf-btn pf-btn-ghost"
+                    style={{ color: '#fda4af' }}
+                  >
+                    <Trash2 size={15} />
+                    Delete
+                  </button>
+                </div>
+              )}
             </div>
 
-            <div style={{ background: '#000', aspectRatio: '16 / 9' }}>
+            {/* Detail Hero Banner */}
+            <section className="pf-detail-hero">
               {(() => {
-                const ytId = getYouTubeId(activeVideo.videoUrl);
-                if (ytId && playerMode !== 'video') {
-                  return (
-                    <iframe
-                      src={`https://www.youtube.com/embed/${ytId}?autoplay=1`}
-                      title={activeVideo.title}
-                      allow="autoplay; encrypted-media; picture-in-picture"
-                      allowFullScreen
-                      style={{ width: '100%', height: '100%', border: 'none' }}
-                    />
-                  );
-                }
-                const vimeoId = getVimeoId(activeVideo.videoUrl);
-                if (vimeoId && playerMode !== 'video') {
-                  return (
-                    <iframe
-                      src={`https://player.vimeo.com/video/${vimeoId}?autoplay=1`}
-                      title={activeVideo.title}
-                      allow="autoplay; fullscreen; picture-in-picture"
-                      allowFullScreen
-                      style={{ width: '100%', height: '100%', border: 'none' }}
-                    />
-                  );
-                }
-                const useVideoTag =
-                  playerMode === 'video' ||
-                  (playerMode === 'auto' && isDirectVideoUrl(activeVideo.videoUrl));
-
-                if (useVideoTag) {
-                  return (
-                    <video
-                      key={activeVideo.videoUrl}
-                      src={activeVideo.videoUrl}
-                      controls
-                      autoPlay
-                      playsInline
-                      style={{ width: '100%', height: '100%' }}
-                    />
-                  );
-                }
-
+                const thumb = resolveThumbnail(selectedVideo);
                 return (
-                  <iframe
-                    key={activeVideo.videoUrl}
-                    src={activeVideo.videoUrl}
-                    title={activeVideo.title}
-                    allow="autoplay; fullscreen; encrypted-media; picture-in-picture"
-                    allowFullScreen
-                    referrerPolicy="no-referrer"
-                    style={{ width: '100%', height: '100%', border: 'none' }}
-                  />
+                  <>
+                    {thumb && (
+                      <img
+                        src={thumb}
+                        alt=""
+                        className="pf-hero-bg"
+                        style={{ filter: 'blur(14px) brightness(0.35)' }}
+                      />
+                    )}
+                    <div className="pf-hero-overlay" />
+                    <div className="pf-detail-layout">
+                      <div
+                        style={{
+                          aspectRatio: '16 / 10',
+                          borderRadius: '14px',
+                          overflow: 'hidden',
+                          border: '1px solid rgba(255,255,255,0.14)',
+                          background: '#101018',
+                          boxShadow: '0 20px 50px rgba(0,0,0,0.6)',
+                        }}
+                      >
+                        {thumb ? (
+                          <img
+                            src={thumb}
+                            alt={selectedVideo.title}
+                            style={{ width: '100%', height: '100%', objectFit: 'cover' }}
+                          />
+                        ) : (
+                          <div
+                            style={{
+                              width: '100%',
+                              height: '100%',
+                              display: 'flex',
+                              alignItems: 'center',
+                              justifyContent: 'center',
+                            }}
+                          >
+                            <Film size={44} color="#6c6c80" />
+                          </div>
+                        )}
+                      </div>
+
+                      <div>
+                        <span
+                          style={{
+                            display: 'inline-flex',
+                            alignItems: 'center',
+                            gap: '0.35rem',
+                            padding: '0.3rem 0.75rem',
+                            borderRadius: '999px',
+                            background: 'rgba(245,158,11,0.16)',
+                            border: '1px solid rgba(245,158,11,0.4)',
+                            color: '#fcd34d',
+                            fontSize: '0.75rem',
+                            fontWeight: 700,
+                            letterSpacing: '0.08em',
+                            textTransform: 'uppercase',
+                            marginBottom: '0.85rem',
+                          }}
+                        >
+                          <Sparkles size={12} />
+                          {selectedVideo.category}
+                        </span>
+
+                        <h1
+                          style={{
+                            fontSize: 'clamp(1.85rem, 4vw, 3rem)',
+                            fontWeight: 800,
+                            letterSpacing: '-0.02em',
+                            lineHeight: 1.12,
+                            marginBottom: '1rem',
+                          }}
+                        >
+                          {selectedVideo.title}
+                        </h1>
+
+                        <p
+                          style={{
+                            color: '#d4d4e0',
+                            fontSize: '1.02rem',
+                            lineHeight: 1.7,
+                            maxWidth: '680px',
+                            marginBottom: '1.75rem',
+                          }}
+                        >
+                          {selectedVideo.description}
+                        </p>
+
+                        <div style={{ display: 'flex', gap: '0.85rem', flexWrap: 'wrap' }}>
+                          <button
+                            onClick={scrollToPlayer}
+                            className="pf-btn pf-btn-primary"
+                            style={{ padding: '0.8rem 1.5rem', fontSize: '0.95rem' }}
+                          >
+                            <ArrowDown size={17} />
+                            Watch &amp; Stream Below
+                          </button>
+
+                          <a
+                            href={selectedVideo.videoUrl}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            download
+                            className="pf-btn pf-btn-gold"
+                            style={{ padding: '0.8rem 1.4rem', fontSize: '0.95rem' }}
+                          >
+                            <Download size={17} />
+                            Download Video
+                          </a>
+                        </div>
+                      </div>
+                    </div>
+                  </>
                 );
               })()}
-            </div>
+            </section>
 
-            <div style={{ padding: '1.25rem' }}>
-              <p style={{ color: '#d4d4dc', fontSize: '0.95rem', marginBottom: '1rem' }}>
-                {activeVideo.description}
-              </p>
-              <div style={{ display: 'flex', gap: '0.75rem', flexWrap: 'wrap', alignItems: 'center' }}>
-                <button
-                  onClick={() =>
-                    setPlayerMode((prev) => {
-                      const currentlyVideo =
-                        prev === 'video' ||
-                        (prev === 'auto' &&
-                          !getYouTubeId(activeVideo.videoUrl) &&
-                          !getVimeoId(activeVideo.videoUrl) &&
-                          isDirectVideoUrl(activeVideo.videoUrl));
-                      return currentlyVideo ? 'iframe' : 'video';
-                    })
-                  }
-                  style={{
-                    display: 'inline-flex',
-                    alignItems: 'center',
-                    gap: '0.4rem',
-                    padding: '0.55rem 1rem',
-                    borderRadius: '8px',
-                    border: '1px solid #252530',
-                    background: '#181820',
-                    color: '#f4f4f7',
-                    fontSize: '0.85rem',
-                    fontWeight: 600,
-                    cursor: 'pointer',
-                  }}
-                >
-                  {playerMode === 'video' ||
-                  (playerMode === 'auto' &&
-                    !getYouTubeId(activeVideo.videoUrl) &&
-                    !getVimeoId(activeVideo.videoUrl) &&
-                    isDirectVideoUrl(activeVideo.videoUrl))
-                    ? 'Switch to Embed Player'
-                    : 'Switch to Direct Video'}
-                </button>
+            {/* Scroll-Down Theater Player Section */}
+            <section
+              ref={playerSectionRef}
+              id="player-section"
+              style={{ marginBottom: '3rem', scrollMarginTop: '90px' }}
+            >
+              <div
+                style={{
+                  display: 'flex',
+                  justifyContent: 'space-between',
+                  alignItems: 'center',
+                  marginBottom: '1rem',
+                  flexWrap: 'wrap',
+                  gap: '0.75rem',
+                }}
+              >
+                <div style={{ display: 'flex', alignItems: 'center', gap: '0.6rem' }}>
+                  <MonitorPlay size={20} color="#f59e0b" />
+                  <h2 style={{ fontSize: '1.25rem', fontWeight: 700 }}>
+                    Cinema Player
+                  </h2>
+                </div>
 
-                <a
-                  href={activeVideo.videoUrl}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  style={{
-                    display: 'inline-flex',
-                    alignItems: 'center',
-                    gap: '0.4rem',
-                    padding: '0.55rem 1rem',
-                    borderRadius: '8px',
-                    border: '1px solid #252530',
-                    background: '#181820',
-                    color: '#f4f4f7',
-                    textDecoration: 'none',
-                    fontSize: '0.85rem',
-                    fontWeight: 600,
-                  }}
-                >
-                  <Download size={15} />
-                  Open / Download Link
-                  <ExternalLink size={13} />
-                </a>
+                <div style={{ display: 'flex', gap: '0.6rem', flexWrap: 'wrap' }}>
+                  {playerReady && (
+                    <button
+                      onClick={() =>
+                        setPlayerMode((prev) => {
+                          const currentlyVideo =
+                            prev === 'video' ||
+                            (prev === 'auto' &&
+                              !getYouTubeId(selectedVideo.videoUrl) &&
+                              !getVimeoId(selectedVideo.videoUrl) &&
+                              isDirectVideoUrl(selectedVideo.videoUrl));
+                          return currentlyVideo ? 'iframe' : 'video';
+                        })
+                      }
+                      className="pf-btn pf-btn-ghost"
+                      style={{ fontSize: '0.82rem', padding: '0.45rem 0.9rem' }}
+                    >
+                      {playerMode === 'video' ||
+                      (playerMode === 'auto' &&
+                        !getYouTubeId(selectedVideo.videoUrl) &&
+                        !getVimeoId(selectedVideo.videoUrl) &&
+                        isDirectVideoUrl(selectedVideo.videoUrl))
+                        ? 'Switch to Embed Player'
+                        : 'Switch to Direct Video'}
+                    </button>
+                  )}
+
+                  <a
+                    href={selectedVideo.videoUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    download
+                    className="pf-btn pf-btn-gold"
+                    style={{ fontSize: '0.82rem', padding: '0.45rem 0.9rem' }}
+                  >
+                    <Download size={14} />
+                    Download
+                  </a>
+
+                  <a
+                    href={selectedVideo.videoUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="pf-btn pf-btn-ghost"
+                    style={{ fontSize: '0.82rem', padding: '0.45rem 0.9rem' }}
+                  >
+                    Open Link
+                    <ExternalLink size={13} />
+                  </a>
+                </div>
               </div>
-            </div>
+
+              <div className="pf-theater">
+                <div style={{ aspectRatio: '16 / 9', position: 'relative', background: '#040406' }}>
+                  {!playerReady ? (
+                    <div
+                      onClick={() => setPlayerReady(true)}
+                      style={{
+                        position: 'absolute',
+                        inset: 0,
+                        display: 'flex',
+                        flexDirection: 'column',
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                        cursor: 'pointer',
+                        background:
+                          'radial-gradient(circle at center, rgba(225,29,72,0.18), rgba(4,4,6,0.95) 65%)',
+                        padding: '1.5rem',
+                        textAlign: 'center',
+                      }}
+                    >
+                      <div
+                        style={{
+                          width: '76px',
+                          height: '76px',
+                          borderRadius: '999px',
+                          background: 'linear-gradient(135deg, #e11d48, #be123c)',
+                          display: 'flex',
+                          alignItems: 'center',
+                          justifyContent: 'center',
+                          boxShadow: '0 14px 40px rgba(225,29,72,0.5)',
+                          marginBottom: '1.1rem',
+                        }}
+                      >
+                        <Play size={32} fill="#fff" color="#fff" style={{ marginLeft: '3px' }} />
+                      </div>
+                      <p style={{ fontSize: '1.15rem', fontWeight: 700, marginBottom: '0.3rem' }}>
+                        Start Watching {selectedVideo.title}
+                      </p>
+                      <p style={{ fontSize: '0.88rem', color: '#a1a1b5' }}>
+                        Click to load the stream or use the Download button above
+                      </p>
+                    </div>
+                  ) : (
+                    (() => {
+                      const ytId = getYouTubeId(selectedVideo.videoUrl);
+                      if (ytId && playerMode !== 'video') {
+                        return (
+                          <iframe
+                            src={`https://www.youtube.com/embed/${ytId}?autoplay=1`}
+                            title={selectedVideo.title}
+                            allow="autoplay; encrypted-media; picture-in-picture"
+                            allowFullScreen
+                            style={{ width: '100%', height: '100%', border: 'none' }}
+                          />
+                        );
+                      }
+                      const vimeoId = getVimeoId(selectedVideo.videoUrl);
+                      if (vimeoId && playerMode !== 'video') {
+                        return (
+                          <iframe
+                            src={`https://player.vimeo.com/video/${vimeoId}?autoplay=1`}
+                            title={selectedVideo.title}
+                            allow="autoplay; fullscreen; picture-in-picture"
+                            allowFullScreen
+                            style={{ width: '100%', height: '100%', border: 'none' }}
+                          />
+                        );
+                      }
+                      const useVideoTag =
+                        playerMode === 'video' ||
+                        (playerMode === 'auto' && isDirectVideoUrl(selectedVideo.videoUrl));
+
+                      if (useVideoTag) {
+                        return (
+                          <video
+                            key={selectedVideo.videoUrl}
+                            src={selectedVideo.videoUrl}
+                            controls
+                            autoPlay
+                            playsInline
+                            style={{ width: '100%', height: '100%' }}
+                          />
+                        );
+                      }
+
+                      return (
+                        <iframe
+                          key={selectedVideo.videoUrl}
+                          src={selectedVideo.videoUrl}
+                          title={selectedVideo.title}
+                          allow="autoplay; fullscreen; encrypted-media; picture-in-picture"
+                          allowFullScreen
+                          referrerPolicy="no-referrer"
+                          style={{ width: '100%', height: '100%', border: 'none' }}
+                        />
+                      );
+                    })()
+                  )}
+                </div>
+              </div>
+            </section>
+
+            {/* More on PRAD Films */}
+            {relatedVideos.length > 0 && (
+              <section>
+                <h2 style={{ fontSize: '1.25rem', fontWeight: 700, marginBottom: '1.1rem' }}>
+                  More on PRAD Films
+                </h2>
+                <div className="pf-grid">
+                  {relatedVideos.map((video) => (
+                    <MovieCard
+                      key={video.id}
+                      video={video}
+                      isAdmin={isAdmin}
+                      onOpen={() => openMovieDetail(video)}
+                      onEdit={() => startEdit(video)}
+                      onDelete={() => handleDeleteVideo(video.id)}
+                    />
+                  ))}
+                </div>
+              </section>
+            )}
           </div>
-        </div>
-      )}
+        ) : (
+          /* BROWSE HOME */
+          <>
+            {/* Featured Spotlight Hero */}
+            {featuredVideo && !searchQuery && selectedCategory === 'All' && (
+              <section className="pf-hero">
+                {(() => {
+                  const thumb = resolveThumbnail(featuredVideo);
+                  return (
+                    <>
+                      {thumb && (
+                        <img
+                          src={thumb}
+                          alt={featuredVideo.title}
+                          className="pf-hero-bg"
+                        />
+                      )}
+                      <div className="pf-hero-overlay" />
+                      <div className="pf-hero-content">
+                        <span
+                          style={{
+                            display: 'inline-flex',
+                            alignItems: 'center',
+                            gap: '0.35rem',
+                            padding: '0.3rem 0.8rem',
+                            borderRadius: '999px',
+                            background: 'rgba(225,29,72,0.2)',
+                            border: '1px solid rgba(225,29,72,0.45)',
+                            color: '#fda4af',
+                            fontSize: '0.74rem',
+                            fontWeight: 700,
+                            letterSpacing: '0.08em',
+                            textTransform: 'uppercase',
+                            marginBottom: '0.9rem',
+                          }}
+                        >
+                          <Sparkles size={12} />
+                          Featured • {featuredVideo.category}
+                        </span>
+
+                        <h1
+                          style={{
+                            fontSize: 'clamp(2rem, 4.5vw, 3.25rem)',
+                            fontWeight: 800,
+                            letterSpacing: '-0.02em',
+                            lineHeight: 1.1,
+                            marginBottom: '0.85rem',
+                          }}
+                        >
+                          {featuredVideo.title}
+                        </h1>
+
+                        <p
+                          style={{
+                            color: '#d4d4e0',
+                            fontSize: '1rem',
+                            marginBottom: '1.6rem',
+                            display: '-webkit-box',
+                            WebkitLineClamp: 3,
+                            WebkitBoxOrient: 'vertical',
+                            overflow: 'hidden',
+                          }}
+                        >
+                          {featuredVideo.description}
+                        </p>
+
+                        <div style={{ display: 'flex', gap: '0.85rem', flexWrap: 'wrap' }}>
+                          <button
+                            onClick={() => openMovieDetail(featuredVideo)}
+                            className="pf-btn pf-btn-primary"
+                            style={{ padding: '0.8rem 1.5rem', fontSize: '0.95rem' }}
+                          >
+                            <Play size={16} fill="#fff" />
+                            View &amp; Watch
+                          </button>
+
+                          <a
+                            href={featuredVideo.videoUrl}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            download
+                            className="pf-btn pf-btn-ghost"
+                            style={{ padding: '0.8rem 1.35rem', fontSize: '0.95rem' }}
+                          >
+                            <Download size={16} />
+                            Download
+                          </a>
+                        </div>
+                      </div>
+                    </>
+                  );
+                })()}
+              </section>
+            )}
+
+            {/* Category Pills */}
+            <div
+              style={{
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'space-between',
+                gap: '1rem',
+                flexWrap: 'wrap',
+                marginBottom: '1.5rem',
+              }}
+            >
+              <div style={{ display: 'flex', gap: '0.55rem', flexWrap: 'wrap' }}>
+                {CATEGORIES.map((cat) => {
+                  const active = selectedCategory === cat;
+                  return (
+                    <button
+                      key={cat}
+                      onClick={() => setSelectedCategory(cat)}
+                      style={{
+                        padding: '0.45rem 1rem',
+                        borderRadius: '999px',
+                        border: active
+                          ? '1px solid #f59e0b'
+                          : '1px solid rgba(255,255,255,0.08)',
+                        background: active
+                          ? 'linear-gradient(135deg, #f59e0b, #d97706)'
+                          : 'rgba(255,255,255,0.04)',
+                        color: active ? '#09090b' : '#a1a1b5',
+                        fontSize: '0.84rem',
+                        fontWeight: active ? 700 : 500,
+                        cursor: 'pointer',
+                        transition: 'all 0.2s ease',
+                      }}
+                    >
+                      {cat}
+                    </button>
+                  );
+                })}
+              </div>
+
+              <span style={{ fontSize: '0.85rem', color: '#6c6c80' }}>
+                {filteredVideos.length}{' '}
+                {filteredVideos.length === 1 ? 'title' : 'titles'}
+              </span>
+            </div>
+
+            {/* Catalog Grid */}
+            {videosLoading ? (
+              <p style={{ color: '#a1a1b5' }}>Loading PRAD Films catalog...</p>
+            ) : filteredVideos.length === 0 ? (
+              <div
+                style={{
+                  background: '#13131c',
+                  border: '1px solid rgba(255,255,255,0.08)',
+                  borderRadius: '18px',
+                  padding: '4rem 1.5rem',
+                  textAlign: 'center',
+                  color: '#a1a1b5',
+                }}
+              >
+                <Film size={40} style={{ margin: '0 auto 0.9rem', opacity: 0.55 }} />
+                <p style={{ fontSize: '1.1rem', color: '#f7f7fa', fontWeight: 600, marginBottom: '0.35rem' }}>
+                  No titles found
+                </p>
+                <p style={{ fontSize: '0.9rem' }}>
+                  {isAdmin
+                    ? 'Open Admin Studio above to publish your first movie.'
+                    : 'Check back soon for new releases on PRAD Films.'}
+                </p>
+              </div>
+            ) : (
+              <div className="pf-grid">
+                {filteredVideos.map((video) => (
+                  <MovieCard
+                    key={video.id}
+                    video={video}
+                    isAdmin={isAdmin}
+                    onOpen={() => openMovieDetail(video)}
+                    onEdit={() => startEdit(video)}
+                    onDelete={() => handleDeleteVideo(video.id)}
+                  />
+                ))}
+              </div>
+            )}
+          </>
+        )}
+      </main>
     </div>
   );
 }
 
-const inputStyle: React.CSSProperties = {
-  width: '100%',
-  padding: '0.6rem 0.85rem',
-  borderRadius: '8px',
-  border: '1px solid #252530',
-  background: '#181820',
-  color: '#f4f4f7',
-  fontSize: '0.9rem',
-  outline: 'none',
-};
+function MovieCard({
+  video,
+  isAdmin,
+  onOpen,
+  onEdit,
+  onDelete,
+}: {
+  video: VideoItem;
+  isAdmin: boolean;
+  onOpen: () => void;
+  onEdit: () => void;
+  onDelete: () => void;
+}) {
+  const thumb = resolveThumbnail(video);
+  return (
+    <article className="pf-card" onClick={onOpen}>
+      <div className="pf-card-thumb">
+        {thumb ? (
+          <img src={thumb} alt={video.title} />
+        ) : (
+          <div
+            style={{
+              width: '100%',
+              height: '100%',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              background: 'linear-gradient(135deg, #1b1b29, #0d0d14)',
+            }}
+          >
+            <Film size={36} color="#6c6c80" />
+          </div>
+        )}
+        <div className="pf-card-vignette" />
+        <span
+          style={{
+            position: 'absolute',
+            top: '0.75rem',
+            left: '0.75rem',
+            padding: '0.24rem 0.6rem',
+            borderRadius: '6px',
+            background: 'rgba(6,6,9,0.78)',
+            backdropFilter: 'blur(8px)',
+            border: '1px solid rgba(255,255,255,0.12)',
+            fontSize: '0.7rem',
+            fontWeight: 700,
+            letterSpacing: '0.06em',
+            textTransform: 'uppercase',
+            color: '#fcd34d',
+          }}
+        >
+          {video.category}
+        </span>
+      </div>
 
-const iconBtnStyle: React.CSSProperties = {
-  display: 'inline-flex',
-  alignItems: 'center',
-  justifyContent: 'center',
-  padding: '0.5rem',
-  borderRadius: '8px',
-  border: '1px solid #252530',
-  background: '#181820',
-  color: '#f4f4f7',
-  cursor: 'pointer',
+      <div style={{ padding: '1.1rem', flex: 1, display: 'flex', flexDirection: 'column' }}>
+        <h3
+          style={{
+            fontSize: '1.06rem',
+            fontWeight: 700,
+            marginBottom: '0.4rem',
+            color: '#f7f7fa',
+          }}
+        >
+          {video.title}
+        </h3>
+
+        <p
+          style={{
+            fontSize: '0.86rem',
+            color: '#a1a1b5',
+            display: '-webkit-box',
+            WebkitLineClamp: 2,
+            WebkitBoxOrient: 'vertical',
+            overflow: 'hidden',
+            marginBottom: '1rem',
+            flex: 1,
+          }}
+        >
+          {video.description}
+        </p>
+
+        <div
+          style={{ display: 'flex', gap: '0.5rem', alignItems: 'center' }}
+          onClick={(e) => e.stopPropagation()}
+        >
+          <button
+            onClick={onOpen}
+            className="pf-btn pf-btn-primary"
+            style={{ flex: 1, padding: '0.52rem 0.85rem', fontSize: '0.83rem' }}
+          >
+            View Details
+          </button>
+
+          <a
+            href={video.videoUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            download
+            title="Download Video"
+            className="pf-btn pf-btn-ghost"
+            style={{ padding: '0.52rem 0.65rem' }}
+          >
+            <Download size={15} />
+          </a>
+
+          {isAdmin && (
+            <>
+              <button
+                onClick={onEdit}
+                title="Edit"
+                className="pf-btn pf-btn-ghost"
+                style={{ padding: '0.52rem 0.65rem' }}
+              >
+                <Pencil size={15} />
+              </button>
+              <button
+                onClick={onDelete}
+                title="Delete"
+                className="pf-btn pf-btn-ghost"
+                style={{ padding: '0.52rem 0.65rem', color: '#fda4af' }}
+              >
+                <Trash2 size={15} />
+              </button>
+            </>
+          )}
+        </div>
+      </div>
+    </article>
+  );
+}
+
+const labelStyle: React.CSSProperties = {
+  display: 'block',
+  fontSize: '0.84rem',
+  color: '#a1a1b5',
+  marginBottom: '0.35rem',
+  fontWeight: 500,
 };
