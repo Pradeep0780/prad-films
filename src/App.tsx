@@ -2,7 +2,10 @@ import React, { useEffect, useMemo, useState } from 'react';
 import {
   GoogleAuthProvider,
   User,
+  createUserWithEmailAndPassword,
   onAuthStateChanged,
+  sendPasswordResetEmail,
+  signInWithEmailAndPassword,
   signInWithPopup,
   signOut,
 } from 'firebase/auth';
@@ -33,6 +36,8 @@ export default function App() {
   const [user, setUser] = useState<User | null>(null);
   const [authLoading, setAuthLoading] = useState(true);
   const [authError, setAuthError] = useState<string | null>(null);
+  const [authNotice, setAuthNotice] = useState<string | null>(null);
+  const [authSubmitting, setAuthSubmitting] = useState(false);
   const [showBrowserLink, setShowBrowserLink] = useState(false);
 
   const [videos, setVideos] = useState<VideoItem[]>([]);
@@ -120,6 +125,7 @@ export default function App() {
     if (!user) {
       setPendingVideo(video);
       setAuthError(null);
+      setAuthNotice(null);
       setShowSignInModal(true);
       return;
     }
@@ -128,8 +134,9 @@ export default function App() {
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
-  const handleSignIn = async () => {
+  const handleGoogleSignIn = async () => {
     setAuthError(null);
+    setAuthNotice(null);
     setShowBrowserLink(false);
 
     const current = new URL(window.location.href);
@@ -143,6 +150,7 @@ export default function App() {
       setShowBrowserLink(true);
     }
 
+    setAuthSubmitting(true);
     try {
       await signInWithPopup(auth, new GoogleAuthProvider());
     } catch (err: unknown) {
@@ -156,8 +164,60 @@ export default function App() {
         setShowBrowserLink(true);
       }
       setAuthError(
-        err instanceof Error ? err.message : 'Unable to sign in right now.'
+        err instanceof Error ? err.message : 'Unable to sign in with Google.'
       );
+    } finally {
+      setAuthSubmitting(false);
+    }
+  };
+
+  const handleEmailSignIn = async (emailInput: string, passwordInput: string) => {
+    setAuthError(null);
+    setAuthNotice(null);
+    setAuthSubmitting(true);
+    try {
+      await signInWithEmailAndPassword(auth, emailInput, passwordInput);
+    } catch (err: unknown) {
+      setAuthError(
+        err instanceof Error ? err.message : 'Invalid email or password.'
+      );
+    } finally {
+      setAuthSubmitting(false);
+    }
+  };
+
+  const handleEmailSignUp = async (emailInput: string, passwordInput: string) => {
+    setAuthError(null);
+    setAuthNotice(null);
+    setAuthSubmitting(true);
+    try {
+      await createUserWithEmailAndPassword(auth, emailInput, passwordInput);
+    } catch (err: unknown) {
+      setAuthError(
+        err instanceof Error ? err.message : 'Unable to create account.'
+      );
+    } finally {
+      setAuthSubmitting(false);
+    }
+  };
+
+  const handleForgotPassword = async (emailInput: string) => {
+    setAuthError(null);
+    setAuthNotice(null);
+    if (!emailInput) {
+      setAuthError('Enter your email address first to reset your password.');
+      return;
+    }
+    setAuthSubmitting(true);
+    try {
+      await sendPasswordResetEmail(auth, emailInput);
+      setAuthNotice('Password reset link sent to your email.');
+    } catch (err: unknown) {
+      setAuthError(
+        err instanceof Error ? err.message : 'Unable to send reset email.'
+      );
+    } finally {
+      setAuthSubmitting(false);
     }
   };
 
@@ -295,6 +355,7 @@ export default function App() {
         onOpenSignIn={() => {
           setPendingVideo(null);
           setAuthError(null);
+          setAuthNotice(null);
           setShowSignInModal(true);
         }}
         onSignOut={() => signOut(auth)}
@@ -502,13 +563,22 @@ export default function App() {
       <footer
         style={{
           borderTop: '1px solid rgba(255,255,255,0.07)',
-          padding: '1.5rem 1.75rem',
+          padding: '1.75rem',
           textAlign: 'center',
           color: '#64748b',
           fontSize: '0.84rem',
+          display: 'flex',
+          flexDirection: 'column',
+          alignItems: 'center',
+          gap: '0.75rem',
         }}
       >
-        &copy; 2026 PRAD Films. All rights reserved.
+        <img
+          src="/logo.png"
+          alt="PRAD Films"
+          style={{ height: '32px', width: 'auto', opacity: 0.85, mixBlendMode: 'lighten' }}
+        />
+        <span>&copy; 2026 PRAD Films. All rights reserved.</span>
       </footer>
 
       {showSignInModal && !user && (
@@ -517,8 +587,13 @@ export default function App() {
           showBrowserLink={showBrowserLink}
           standaloneUrl={standaloneUrl}
           authError={authError}
+          authNotice={authNotice}
+          authSubmitting={authSubmitting}
           onClose={() => setShowSignInModal(false)}
-          onSignIn={handleSignIn}
+          onGoogleSignIn={handleGoogleSignIn}
+          onEmailSignIn={handleEmailSignIn}
+          onEmailSignUp={handleEmailSignUp}
+          onForgotPassword={handleForgotPassword}
         />
       )}
     </div>

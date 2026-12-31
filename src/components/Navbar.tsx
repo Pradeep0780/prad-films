@@ -32,33 +32,18 @@ export function Navbar({
   return (
     <header className="pf-nav">
       <div className="pf-nav-inner">
-        <button className="pf-logo-btn" onClick={onGoHome}>
-          <div className="pf-logo-pill">
-            <svg
-              width="32"
-              height="32"
-              viewBox="0 0 36 36"
-              fill="none"
-              xmlns="http://www.w3.org/2000/svg"
-              aria-hidden="true"
-            >
-              <defs>
-                <linearGradient id="pfLogoGrad" x1="0" y1="0" x2="36" y2="36" gradientUnits="userSpaceOnUse">
-                  <stop offset="0%" stopColor="#F59E0B" />
-                  <stop offset="100%" stopColor="#38BDF8" />
-                </linearGradient>
-              </defs>
-              <rect x="2" y="2" width="32" height="32" rx="9" fill="#07090E" stroke="url(#pfLogoGrad)" strokeWidth="2" />
-              <path d="M14 11.5L25 18L14 24.5V11.5Z" fill="url(#pfLogoGrad)" />
-              <circle cx="8" cy="10" r="1.3" fill="#F59E0B" />
-              <circle cx="8" cy="18" r="1.3" fill="#38BDF8" />
-              <circle cx="8" cy="26" r="1.3" fill="#F59E0B" />
-            </svg>
-            <div className="pf-logo-text">
-              <span className="pf-logo-name">PRAD Films</span>
-              <span className="pf-logo-tag">Cinema &amp; Streams</span>
-            </div>
-          </div>
+        <button className="pf-logo-btn" onClick={onGoHome} aria-label="PRAD Films Home">
+          <img
+            src="/logo.png"
+            alt="PRAD Films"
+            style={{
+              height: '46px',
+              width: 'auto',
+              display: 'block',
+              objectFit: 'contain',
+              mixBlendMode: 'lighten',
+            }}
+          />
         </button>
 
         {showSearch && (
