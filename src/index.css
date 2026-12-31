@@ -228,7 +228,7 @@ button, input, textarea, select {
   width: 100%;
   height: 100%;
   object-fit: cover;
-  filter: brightness(0.45) saturate(1.12);
+  filter: brightness(0.75) saturate(1.1);
   transform: scale(1.02);
 }
 
@@ -236,8 +236,16 @@ button, input, textarea, select {
   position: absolute;
   inset: 0;
   background:
-    linear-gradient(90deg, rgba(4, 5, 7, 0.97) 0%, rgba(4, 5, 7, 0.78) 48%, rgba(4, 5, 7, 0.22) 100%),
-    linear-gradient(0deg, rgba(4, 5, 7, 0.98) 0%, transparent 60%);
+    linear-gradient(90deg, rgba(4, 5, 7, 0.88) 0%, rgba(4, 5, 7, 0.56) 46%, rgba(4, 5, 7, 0.12) 100%),
+    linear-gradient(0deg, rgba(4, 5, 7, 0.82) 0%, transparent 45%);
+}
+
+.pf-detail-grad {
+  position: absolute;
+  inset: 0;
+  background:
+    linear-gradient(90deg, rgba(4, 5, 7, 0.72) 0%, rgba(4, 5, 7, 0.68) 45%, rgba(4, 5, 7, 0.52) 100%),
+    linear-gradient(0deg, rgba(4, 5, 7, 0.88) 0%, rgba(4, 5, 7, 0.25) 60%);
 }
 
 .pf-spotlight-body {
@@ -245,6 +253,7 @@ button, input, textarea, select {
   z-index: 2;
   padding: 2.75rem;
   max-width: 680px;
+  text-shadow: 0 2px 16px rgba(0, 0, 0, 0.85);
 }
 
 /* Clean Cinema Cards */

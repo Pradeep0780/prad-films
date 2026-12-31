@@ -96,12 +96,12 @@ export function MovieDetail({
             src={thumb}
             alt=""
             className="pf-spotlight-img"
-            style={{ filter: 'blur(20px) brightness(0.28)' }}
+            style={{ filter: 'blur(2px) brightness(0.65) saturate(1.1)' }}
           />
         )}
-        <div className="pf-spotlight-grad" />
+        <div className="pf-detail-grad" />
 
-        <div className="pf-detail-grid">
+        <div className="pf-detail-grid" style={{ textShadow: '0 2px 16px rgba(0, 0, 0, 0.85)' }}>
           <div
             style={{
               aspectRatio: '16 / 10',
