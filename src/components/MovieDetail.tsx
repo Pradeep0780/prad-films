@@ -364,11 +364,12 @@ export function MovieDetail({
           <h2 style={{ fontSize: '1.3rem', fontWeight: 700, marginBottom: '1.2rem' }}>
             More on PRAD Films
           </h2>
-          <div className="pf-grid">
+          <div style={{ display: 'grid', gap: '1.5rem' }}>
             {relatedVideos.map((item) => (
               <MovieCard
                 key={item.id}
                 video={item}
+                isSignedIn={true}
                 isAdmin={isAdmin}
                 onOpen={() => {
                   setPlayerReady(false);

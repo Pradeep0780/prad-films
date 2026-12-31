@@ -1,10 +1,12 @@
 import React from 'react';
-import { Film, Globe, Pencil, Trash2 } from 'lucide-react';
+import { Globe, Pencil, Play, Sparkles, Trash2 } from 'lucide-react';
 import { VideoItem } from '../types';
 import { resolveThumbnail } from '../utils/media';
 
 interface MovieCardProps {
   video: VideoItem;
+  isFeatured?: boolean;
+  isSignedIn: boolean;
   isAdmin: boolean;
   onOpen: () => void;
   onEdit: () => void;
@@ -13,6 +15,8 @@ interface MovieCardProps {
 
 export function MovieCard({
   video,
+  isFeatured = false,
+  isSignedIn,
   isAdmin,
   onOpen,
   onEdit,
@@ -21,7 +25,15 @@ export function MovieCard({
   const thumb = resolveThumbnail(video);
 
   return (
-    <article className="pf-poster-card" onClick={onOpen}>
+    <section
+      className="pf-spotlight"
+      style={{
+        minHeight: isFeatured ? '410px' : '320px',
+        marginBottom: 0,
+        cursor: 'pointer',
+      }}
+      onClick={onOpen}
+    >
       {isAdmin && (
         <div className="pf-admin-actions" onClick={(e) => e.stopPropagation()}>
           <button onClick={onEdit} title="Edit" className="pf-icon-pill">
@@ -38,76 +50,101 @@ export function MovieCard({
         </div>
       )}
 
-      <div className="pf-poster-media">
-        {thumb ? (
-          <img src={thumb} alt={video.title} loading="lazy" />
-        ) : (
-          <div
-            style={{
-              width: '100%',
-              height: '100%',
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              background: 'linear-gradient(135deg, #161b29, #090c12)',
-            }}
-          >
-            <Film size={34} color="#475569" />
-          </div>
-        )}
-        <div className="pf-poster-scrim" />
+      {thumb && (
+        <img src={thumb} alt={video.title} className="pf-spotlight-img" loading="lazy" />
+      )}
+      <div className="pf-spotlight-grad" />
 
-        <span
+      <div className="pf-spotlight-body">
+        <div
           style={{
-            position: 'absolute',
-            bottom: '0.6rem',
-            left: '0.65rem',
-            display: 'inline-flex',
-            alignItems: 'center',
-            gap: '0.3rem',
-            padding: '0.22rem 0.58rem',
-            borderRadius: '6px',
-            background: 'rgba(4, 5, 7, 0.82)',
-            backdropFilter: 'blur(8px)',
-            border: '1px solid rgba(56, 189, 248, 0.32)',
-            fontSize: '0.68rem',
-            fontWeight: 600,
-            color: '#7dd3fc',
+            display: 'flex',
+            gap: '0.6rem',
+            flexWrap: 'wrap',
+            marginBottom: '0.95rem',
           }}
         >
-          <Globe size={10} />
-          {video.language || 'Hindi • Dual Audio'}
-        </span>
-      </div>
+          {isFeatured && (
+            <span
+              style={{
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: '0.35rem',
+                padding: '0.32rem 0.85rem',
+                borderRadius: '999px',
+                background: 'rgba(245,158,11,0.16)',
+                border: '1px solid rgba(245,158,11,0.4)',
+                color: '#fde68a',
+                fontSize: '0.74rem',
+                fontWeight: 700,
+                letterSpacing: '0.08em',
+                textTransform: 'uppercase',
+              }}
+            >
+              <Sparkles size={12} />
+              Featured Release
+            </span>
+          )}
 
-      <div className="pf-poster-info">
-        <h3
+          <span
+            style={{
+              display: 'inline-flex',
+              alignItems: 'center',
+              gap: '0.35rem',
+              padding: '0.32rem 0.85rem',
+              borderRadius: '999px',
+              background: 'rgba(56,189,248,0.14)',
+              border: '1px solid rgba(56,189,248,0.36)',
+              color: '#7dd3fc',
+              fontSize: '0.74rem',
+              fontWeight: 700,
+            }}
+          >
+            <Globe size={12} />
+            {video.language || 'Hindi • Dual Audio'}
+          </span>
+        </div>
+
+        <h2
           style={{
-            fontSize: '1.02rem',
-            fontWeight: 700,
-            color: '#f8fafc',
-            marginBottom: '0.25rem',
-            whiteSpace: 'nowrap',
-            overflow: 'hidden',
-            textOverflow: 'ellipsis',
+            fontSize: isFeatured
+              ? 'clamp(2rem, 4.5vw, 3.35rem)'
+              : 'clamp(1.6rem, 3.5vw, 2.5rem)',
+            fontWeight: 800,
+            letterSpacing: '-0.02em',
+            lineHeight: 1.08,
+            marginBottom: '0.9rem',
           }}
         >
           {video.title}
-        </h3>
+        </h2>
+
         <p
           style={{
-            fontSize: '0.8rem',
-            color: '#94a3b8',
+            color: '#cbd5e1',
+            fontSize: '1.02rem',
+            marginBottom: '1.7rem',
             display: '-webkit-box',
-            WebkitLineClamp: 2,
+            WebkitLineClamp: 3,
             WebkitBoxOrient: 'vertical',
             overflow: 'hidden',
-            minHeight: '2.4em',
           }}
         >
           {video.description}
         </p>
+
+        <button
+          onClick={(e) => {
+            e.stopPropagation();
+            onOpen();
+          }}
+          className="pf-btn pf-btn-cyan"
+          style={{ padding: '0.85rem 1.65rem', fontSize: '0.96rem' }}
+        >
+          <Play size={16} fill="#fff" />
+          {isSignedIn ? 'View Details & Watch' : 'Sign In to Watch'}
+        </button>
       </div>
-    </article>
+    </section>
   );
 }

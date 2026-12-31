@@ -20,10 +20,9 @@ import {
   query,
   updateDoc,
 } from 'firebase/firestore';
-import { Film, Globe, Play, Sparkles } from 'lucide-react';
+import { Film } from 'lucide-react';
 import { OperationType, auth, db, handleFirestoreError } from './firebase';
 import { VideoItem } from './types';
-import { resolveThumbnail } from './utils/media';
 import { Navbar } from './components/Navbar';
 import { MovieCard } from './components/MovieCard';
 import { MovieDetail } from './components/MovieDetail';
@@ -396,129 +395,6 @@ export default function App() {
           />
         ) : (
           <>
-            {/* Featured Spotlight Banner */}
-            {featuredVideo && !searchQuery && (
-              <section className="pf-spotlight">
-                {(() => {
-                  const thumb = resolveThumbnail(featuredVideo);
-                  return (
-                    <>
-                      {thumb && (
-                        <img
-                          src={thumb}
-                          alt={featuredVideo.title}
-                          className="pf-spotlight-img"
-                        />
-                      )}
-                      <div className="pf-spotlight-grad" />
-                      <div className="pf-spotlight-body">
-                        <div style={{ display: 'flex', gap: '0.6rem', flexWrap: 'wrap', marginBottom: '0.95rem' }}>
-                          <span
-                            style={{
-                              display: 'inline-flex',
-                              alignItems: 'center',
-                              gap: '0.35rem',
-                              padding: '0.32rem 0.85rem',
-                              borderRadius: '999px',
-                              background: 'rgba(245,158,11,0.16)',
-                              border: '1px solid rgba(245,158,11,0.4)',
-                              color: '#fde68a',
-                              fontSize: '0.74rem',
-                              fontWeight: 700,
-                              letterSpacing: '0.08em',
-                              textTransform: 'uppercase',
-                            }}
-                          >
-                            <Sparkles size={12} />
-                            Featured Release
-                          </span>
-                          <span
-                            style={{
-                              display: 'inline-flex',
-                              alignItems: 'center',
-                              gap: '0.35rem',
-                              padding: '0.32rem 0.85rem',
-                              borderRadius: '999px',
-                              background: 'rgba(56,189,248,0.14)',
-                              border: '1px solid rgba(56,189,248,0.36)',
-                              color: '#7dd3fc',
-                              fontSize: '0.74rem',
-                              fontWeight: 700,
-                            }}
-                          >
-                            <Globe size={12} />
-                            {featuredVideo.language || 'Hindi • Dual Audio'}
-                          </span>
-                        </div>
-
-                        <h1
-                          style={{
-                            fontSize: 'clamp(2rem, 4.5vw, 3.35rem)',
-                            fontWeight: 800,
-                            letterSpacing: '-0.02em',
-                            lineHeight: 1.08,
-                            marginBottom: '0.9rem',
-                          }}
-                        >
-                          {featuredVideo.title}
-                        </h1>
-
-                        <p
-                          style={{
-                            color: '#cbd5e1',
-                            fontSize: '1.02rem',
-                            marginBottom: '1.7rem',
-                            display: '-webkit-box',
-                            WebkitLineClamp: 3,
-                            WebkitBoxOrient: 'vertical',
-                            overflow: 'hidden',
-                          }}
-                        >
-                          {featuredVideo.description}
-                        </p>
-
-                        <button
-                          onClick={() => handleCardClick(featuredVideo)}
-                          className="pf-btn pf-btn-cyan"
-                          style={{ padding: '0.85rem 1.65rem', fontSize: '0.96rem' }}
-                        >
-                          <Play size={16} fill="#fff" />
-                          {user ? 'View Details & Watch' : 'Sign In to Watch'}
-                        </button>
-                      </div>
-                    </>
-                  );
-                })()}
-              </section>
-            )}
-
-            {/* Catalog Header */}
-            <div
-              style={{
-                display: 'flex',
-                alignItems: 'baseline',
-                justifyContent: 'space-between',
-                marginBottom: '1.4rem',
-                flexWrap: 'wrap',
-                gap: '0.75rem',
-              }}
-            >
-              <div>
-                <h2 style={{ fontSize: '1.45rem', fontWeight: 700, letterSpacing: '-0.01em' }}>
-                  All Movies &amp; Videos
-                </h2>
-                <p style={{ fontSize: '0.88rem', color: '#94a3b8' }}>
-                  {user
-                    ? 'Click any poster to open details, stream online, or download.'
-                    : 'Browse all titles & languages. Sign in when you click a video to watch or download.'}
-                </p>
-              </div>
-              <span style={{ fontSize: '0.85rem', color: '#64748b' }}>
-                {filteredVideos.length}{' '}
-                {filteredVideos.length === 1 ? 'title' : 'titles'}
-              </span>
-            </div>
-
             {videosLoading ? (
               <p style={{ color: '#94a3b8' }}>Loading PRAD Films catalog...</p>
             ) : filteredVideos.length === 0 ? (
@@ -542,18 +418,91 @@ export default function App() {
                     : 'Check back soon for new releases on PRAD Films.'}
                 </p>
               </div>
-            ) : (
-              <div className="pf-grid">
+            ) : searchQuery.trim() ? (
+              <div style={{ display: 'grid', gap: '1.75rem' }}>
+                <div
+                  style={{
+                    display: 'flex',
+                    alignItems: 'baseline',
+                    justifyContent: 'space-between',
+                    flexWrap: 'wrap',
+                    gap: '0.75rem',
+                  }}
+                >
+                  <h2 style={{ fontSize: '1.45rem', fontWeight: 700 }}>
+                    Search Results
+                  </h2>
+                  <span style={{ fontSize: '0.85rem', color: '#64748b' }}>
+                    {filteredVideos.length}{' '}
+                    {filteredVideos.length === 1 ? 'title' : 'titles'}
+                  </span>
+                </div>
                 {filteredVideos.map((video) => (
                   <MovieCard
                     key={video.id}
                     video={video}
+                    isSignedIn={Boolean(user)}
                     isAdmin={isAdmin}
                     onOpen={() => handleCardClick(video)}
                     onEdit={() => startEdit(video)}
                     onDelete={() => handleDeleteVideo(video.id)}
                   />
                 ))}
+              </div>
+            ) : (
+              <div style={{ display: 'grid', gap: '2rem' }}>
+                {featuredVideo && (
+                  <MovieCard
+                    video={featuredVideo}
+                    isFeatured
+                    isSignedIn={Boolean(user)}
+                    isAdmin={isAdmin}
+                    onOpen={() => handleCardClick(featuredVideo)}
+                    onEdit={() => startEdit(featuredVideo)}
+                    onDelete={() => handleDeleteVideo(featuredVideo.id)}
+                  />
+                )}
+
+                {videos.length > 1 && (
+                  <div style={{ display: 'grid', gap: '1.5rem' }}>
+                    <div
+                      style={{
+                        display: 'flex',
+                        alignItems: 'baseline',
+                        justifyContent: 'space-between',
+                        flexWrap: 'wrap',
+                        gap: '0.75rem',
+                      }}
+                    >
+                      <div>
+                        <h2 style={{ fontSize: '1.45rem', fontWeight: 700, letterSpacing: '-0.01em' }}>
+                          More Movies &amp; Videos
+                        </h2>
+                        <p style={{ fontSize: '0.88rem', color: '#94a3b8' }}>
+                          {user
+                            ? 'Select any title to view details, stream online, or download.'
+                            : 'Browse available titles & languages. Sign in when you click a video to watch or download.'}
+                        </p>
+                      </div>
+                      <span style={{ fontSize: '0.85rem', color: '#64748b' }}>
+                        {videos.length - 1}{' '}
+                        {videos.length - 1 === 1 ? 'more title' : 'more titles'}
+                      </span>
+                    </div>
+
+                    {videos.slice(1).map((video) => (
+                      <MovieCard
+                        key={video.id}
+                        video={video}
+                        isSignedIn={Boolean(user)}
+                        isAdmin={isAdmin}
+                        onOpen={() => handleCardClick(video)}
+                        onEdit={() => startEdit(video)}
+                        onDelete={() => handleDeleteVideo(video.id)}
+                      />
+                    ))}
+                  </div>
+                )}
               </div>
             )}
           </>
