@@ -386,3 +386,30 @@ button, input, textarea, select {
     padding: 1.5rem;
   }
 }
+
+@media (max-width: 768px) {
+  .pf-nav-inner {
+    padding: 0.65rem 1rem;
+    gap: 0.65rem;
+  }
+  .pf-logo-img {
+    height: 36px !important;
+  }
+  .pf-search-wrap {
+    order: 3;
+    flex: 1 1 100%;
+    max-width: 100%;
+  }
+  .pf-search-input {
+    padding: 0.48rem 0.9rem 0.48rem 2.35rem;
+    font-size: 0.84rem;
+  }
+  .pf-spotlight {
+    min-height: 270px !important;
+    border-radius: 16px;
+  }
+  .pf-spotlight-body {
+    padding: 1.25rem;
+  }
+}
+

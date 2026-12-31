@@ -36,6 +36,7 @@ export function Navbar({
           <img
             src="/logo.png"
             alt="PRAD Films"
+            className="pf-logo-img"
             style={{
               height: '46px',
               width: 'auto',
