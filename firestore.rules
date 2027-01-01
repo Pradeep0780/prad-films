@@ -13,6 +13,7 @@ rules_version = '2';
 //   - description: string (required, 1..2000 chars) - Synopsis or description of the video
 //   - thumbnailUrl: string (optional, 0..1000 chars, empty or http(s):// URL) - Poster/thumbnail image URL
 //   - videoUrl: string (required, 1..1000 chars, http(s):// URL) - Video stream or media URL
+//   - downloadUrl: string (optional, 0..1000 chars, empty or http(s):// URL) - Optional HTTPS URL for downloading the video
 //   - language: string (optional, 0..80 chars) - Available audio or subtitle languages
 //   - category: string (optional, 0..50 chars) - Genre or category label
 //   - createdBy: string (required, immutable, 1..128 chars) - UID of the admin user who created the entry
@@ -68,7 +69,7 @@ service cloud.firestore {
 
     function isValidVideo(data) {
       return hasRequiredFields(['title', 'description', 'videoUrl', 'createdBy', 'createdAt']) &&
-        hasOnlyAllowedFields(['title', 'description', 'thumbnailUrl', 'videoUrl', 'language', 'category', 'createdBy', 'createdAt']) &&
+        hasOnlyAllowedFields(['title', 'description', 'thumbnailUrl', 'videoUrl', 'downloadUrl', 'language', 'category', 'createdBy', 'createdAt']) &&
         data.title is string &&
         data.title.size() >= 1 &&
         data.title.size() <= 120 &&
@@ -78,6 +79,10 @@ service cloud.firestore {
         data.videoUrl is string &&
         data.videoUrl.size() <= 1000 &&
         data.videoUrl.matches('^https?://.*') &&
+        (!('downloadUrl' in data) ||
+          (data.downloadUrl is string &&
+           data.downloadUrl.size() <= 1000 &&
+           (data.downloadUrl == '' || data.downloadUrl.matches('^https?://.+')))) &&
         (!('thumbnailUrl' in data) ||
           (data.thumbnailUrl is string &&
            data.thumbnailUrl.size() <= 300000 &&

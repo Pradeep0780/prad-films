@@ -17,6 +17,7 @@ interface AdminStudioProps {
   language: string;
   category: string;
   videoUrl: string;
+  downloadUrl: string;
   thumbnailUrl: string;
   description: string;
   saving: boolean;
@@ -25,6 +26,7 @@ interface AdminStudioProps {
   onLanguageChange: (v: string) => void;
   onCategoryChange: (v: string) => void;
   onVideoUrlChange: (v: string) => void;
+  onDownloadUrlChange: (v: string) => void;
   onThumbnailUrlChange: (v: string) => void;
   onDescriptionChange: (v: string) => void;
   onCancelEdit: () => void;
@@ -78,6 +80,7 @@ export function AdminStudio({
   language,
   category,
   videoUrl,
+  downloadUrl,
   thumbnailUrl,
   description,
   saving,
@@ -86,6 +89,7 @@ export function AdminStudio({
   onLanguageChange,
   onCategoryChange,
   onVideoUrlChange,
+  onDownloadUrlChange,
   onThumbnailUrlChange,
   onDescriptionChange,
   onCancelEdit,
@@ -215,6 +219,20 @@ export function AdminStudio({
             maxLength={1000}
             placeholder="https://..."
             required
+            className="pf-input"
+          />
+        </div>
+
+        <div>
+          <label style={labelStyle}>
+            Download Link (optional — Download button redirects users here)
+          </label>
+          <input
+            type="url"
+            value={downloadUrl}
+            onChange={(e) => onDownloadUrlChange(e.target.value)}
+            maxLength={1000}
+            placeholder="https://... (leave blank to auto-download from Video URL)"
             className="pf-input"
           />
         </div>

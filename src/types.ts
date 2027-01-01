@@ -4,6 +4,7 @@ export interface VideoItem {
   description: string;
   thumbnailUrl?: string;
   videoUrl: string;
+  downloadUrl?: string;
   language?: string;
   category?: string;
   createdBy: string;

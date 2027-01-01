@@ -237,16 +237,29 @@ export function MovieDetail({
                 Watch &amp; Stream Below
               </button>
 
-              <button
-                type="button"
-                disabled={downloading}
-                onClick={handleDownload}
-                className="pf-btn pf-btn-gold"
-                style={{ padding: '0.85rem 1.45rem', fontSize: '0.95rem' }}
-              >
-                <Download size={17} />
-                {downloading ? 'Preparing...' : 'Download Video'}
-              </button>
+              {video.downloadUrl?.trim() ? (
+                <a
+                  href={video.downloadUrl.trim()}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="pf-btn pf-btn-gold"
+                  style={{ padding: '0.85rem 1.45rem', fontSize: '0.95rem' }}
+                >
+                  <Download size={17} />
+                  Download Video
+                </a>
+              ) : (
+                <button
+                  type="button"
+                  disabled={downloading}
+                  onClick={handleDownload}
+                  className="pf-btn pf-btn-gold"
+                  style={{ padding: '0.85rem 1.45rem', fontSize: '0.95rem' }}
+                >
+                  <Download size={17} />
+                  {downloading ? 'Preparing...' : 'Download Video'}
+                </button>
+              )}
             </div>
 
             {downloadError && (
@@ -297,16 +310,29 @@ export function MovieDetail({
               </button>
             )}
 
-            <button
-              type="button"
-              disabled={downloading}
-              onClick={handleDownload}
-              className="pf-btn pf-btn-gold"
-              style={{ fontSize: '0.82rem', padding: '0.45rem 0.9rem' }}
-            >
-              <Download size={14} />
-              {downloading ? 'Preparing...' : 'Download'}
-            </button>
+            {video.downloadUrl?.trim() ? (
+              <a
+                href={video.downloadUrl.trim()}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="pf-btn pf-btn-gold"
+                style={{ fontSize: '0.82rem', padding: '0.45rem 0.9rem' }}
+              >
+                <Download size={14} />
+                Download
+              </a>
+            ) : (
+              <button
+                type="button"
+                disabled={downloading}
+                onClick={handleDownload}
+                className="pf-btn pf-btn-gold"
+                style={{ fontSize: '0.82rem', padding: '0.45rem 0.9rem' }}
+              >
+                <Download size={14} />
+                {downloading ? 'Preparing...' : 'Download'}
+              </button>
+            )}
 
             <a
               href={video.videoUrl}

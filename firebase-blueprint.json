@@ -25,6 +25,11 @@
           "description": "HTTPS URL for the video stream or media file",
           "maxLength": 1000
         },
+        "downloadUrl": {
+          "type": "string",
+          "description": "Optional HTTPS URL for downloading the video",
+          "maxLength": 1000
+        },
         "language": {
           "type": "string",
           "description": "Available audio or subtitle languages (e.g. Hindi, English, Dual Audio)",

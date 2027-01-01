@@ -54,6 +54,7 @@ export default function App() {
   const [thumbnailUrl, setThumbnailUrl] = useState('');
   const [description, setDescription] = useState('');
   const [videoUrl, setVideoUrl] = useState('');
+  const [downloadUrl, setDownloadUrl] = useState('');
   const [language, setLanguage] = useState('Hindi • Dual Audio');
   const [category, setCategory] = useState('Action');
   const [saving, setSaving] = useState(false);
@@ -210,6 +211,7 @@ export default function App() {
     setThumbnailUrl('');
     setDescription('');
     setVideoUrl('');
+    setDownloadUrl('');
     setLanguage('Hindi • Dual Audio');
     setCategory('Action');
     setFormError(null);
@@ -221,6 +223,7 @@ export default function App() {
     setThumbnailUrl(video.thumbnailUrl || '');
     setDescription(video.description);
     setVideoUrl(video.videoUrl);
+    setDownloadUrl(video.downloadUrl || '');
     setLanguage(video.language || 'Hindi • Dual Audio');
     setCategory(video.category || 'Action');
     setFormError(null);
@@ -237,6 +240,7 @@ export default function App() {
     const cleanTitle = title.trim();
     const cleanDesc = description.trim();
     const cleanVideoUrl = videoUrl.trim();
+    const cleanDownloadUrl = downloadUrl.trim();
     const cleanThumb = thumbnailUrl.trim();
     const cleanLang = language.trim() || 'Hindi';
 
@@ -246,6 +250,10 @@ export default function App() {
     }
     if (!/^https?:\/\/.+/i.test(cleanVideoUrl)) {
       setFormError('Video URL must start with http:// or https://');
+      return;
+    }
+    if (cleanDownloadUrl && !/^https?:\/\/.+/i.test(cleanDownloadUrl)) {
+      setFormError('Download Link must start with http:// or https://');
       return;
     }
     if (
@@ -265,6 +273,7 @@ export default function App() {
           description: cleanDesc,
           thumbnailUrl: cleanThumb,
           videoUrl: cleanVideoUrl,
+          downloadUrl: cleanDownloadUrl,
           language: cleanLang,
           category,
         });
@@ -274,6 +283,7 @@ export default function App() {
           description: cleanDesc,
           thumbnailUrl: cleanThumb,
           videoUrl: cleanVideoUrl,
+          downloadUrl: cleanDownloadUrl,
           language: cleanLang,
           category,
           createdBy: user.uid,
@@ -356,6 +366,7 @@ export default function App() {
             language={language}
             category={category}
             videoUrl={videoUrl}
+            downloadUrl={downloadUrl}
             thumbnailUrl={thumbnailUrl}
             description={description}
             saving={saving}
@@ -364,6 +375,7 @@ export default function App() {
             onLanguageChange={setLanguage}
             onCategoryChange={setCategory}
             onVideoUrlChange={setVideoUrl}
+            onDownloadUrlChange={setDownloadUrl}
             onThumbnailUrlChange={setThumbnailUrl}
             onDescriptionChange={setDescription}
             onCancelEdit={resetForm}
