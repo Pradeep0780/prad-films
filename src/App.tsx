@@ -80,7 +80,6 @@ export default function App() {
       setAuthLoading(false);
       if (!u) {
         setShowAdminPanel(false);
-        setSelectedVideo(null);
       } else {
         setShowSignInModal(false);
       }
@@ -109,25 +108,10 @@ export default function App() {
     };
   }, []);
 
-  useEffect(() => {
-    if (user && pendingVideo) {
-      setSelectedVideo(pendingVideo);
-      setPendingVideo(null);
-      window.scrollTo({ top: 0, behavior: 'smooth' });
-    }
-  }, [user, pendingVideo]);
-
   const isAdmin =
     Boolean(user?.email) && user!.email!.toLowerCase() === ADMIN_EMAIL;
 
   const handleCardClick = (video: VideoItem) => {
-    if (!user) {
-      setPendingVideo(video);
-      setAuthError(null);
-      setAuthNotice(null);
-      setShowSignInModal(true);
-      return;
-    }
     setSelectedVideo(video);
     setShowAdminPanel(false);
     window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -387,7 +371,7 @@ export default function App() {
           />
         )}
 
-        {selectedVideo && user ? (
+        {selectedVideo ? (
           <MovieDetail
             video={selectedVideo}
             relatedVideos={relatedVideos}

@@ -142,7 +142,7 @@ export function MovieCard({
           style={{ padding: '0.85rem 1.65rem', fontSize: '0.96rem' }}
         >
           <Play size={16} fill="#fff" />
-          {isSignedIn ? 'View Details & Watch' : 'Sign In to Watch'}
+          View Details &amp; Watch
         </button>
       </div>
     </section>
